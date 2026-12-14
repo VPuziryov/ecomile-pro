@@ -29,6 +29,16 @@ exports.handler = async e => {
  if(!pr.ok) return reply(502,'Verification unavailable');
  const pi=await pr.json();
  if(pi.status!=='succeeded'||pi.latest_charge?.amount_refunded!==0||pi.latest_charge?.disputed!==false) return reply(200,'Payment unavailable');
- return reply(200,'Verified test payment; email delivery not enabled');
+ if(s.customer_details?.email?.toLowerCase()!=='puziryov.easyads@gmail.com') return reply(200,'Test recipient excluded');
+ const origin=process.env.FACTORY_TEST_ORIGIN;
+ if(origin!=='https://dp-001-landing--ecomile-pro.netlify.app')return reply(503,'Invalid test origin');
+ const expires=String(Math.floor(Date.now()/1000)+7*86400);
+ const token=crypto.createHmac('sha256',secret).update('factory-email-v1:'+id+':'+expires).digest('hex');
+ const link=origin+'/.netlify/functions/factory-email-download?'+new URLSearchParams({session_id:id,expires,token});
+ const {getStore,connectLambda}=await import('@netlify/blobs');connectLambda(e);
+ const store=getStore({name:'ecomile-factory-orders-test'});
+ await store.setJSON(id,{product:'DP-001',amount:1990,currency:'gbp',status:'verified',email:'puziryov.easyads@gmail.com'});
+ // No outbound email until the delivery policy and durable send deduplication are verified.
+ return reply(200,'Verified test order; email link prepared; sending disabled');
  }catch{return reply(500,'Verification unavailable')}
 };
