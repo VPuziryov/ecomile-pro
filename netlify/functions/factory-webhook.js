@@ -39,7 +39,7 @@ exports.handler = async e => {
  const store=getStore({name:'ecomile-factory-orders-test'});
  const previous=await store.get(id,{type:'json'});
  if(previous?.status==='sent')return reply(200,'Email already sent');
- if(process.env.FACTORY_EMAIL_TEST_ENABLED!=='true')return reply(200,'Email test disabled');
+ return reply(200,'Email delivery deferred for MVP');
  const brevo=process.env.FACTORY_BREVO_API_KEY;
  if(!brevo)return reply(503,'Email key missing');
  const order={product:'DP-001',amount:1990,currency:'gbp',email:'puziryov.easyads@gmail.com'};
