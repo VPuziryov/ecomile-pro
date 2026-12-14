@@ -37,8 +37,19 @@ exports.handler = async e => {
  const link=origin+'/.netlify/functions/factory-email-download?'+new URLSearchParams({session_id:id,expires,token});
  const {getStore,connectLambda}=await import('@netlify/blobs');connectLambda(e);
  const store=getStore({name:'ecomile-factory-orders-test'});
- await store.setJSON(id,{product:'DP-001',amount:1990,currency:'gbp',status:'verified',email:'puziryov.easyads@gmail.com'});
- // No outbound email until the delivery policy and durable send deduplication are verified.
- return reply(200,'Verified test order; email link prepared; sending disabled');
+ const previous=await store.get(id,{type:'json'});
+ if(previous?.status==='sent')return reply(200,'Email already sent');
+ if(process.env.FACTORY_EMAIL_TEST_ENABLED!=='true')return reply(200,'Email test disabled');
+ const brevo=process.env.FACTORY_BREVO_API_KEY;
+ if(!brevo)return reply(503,'Email key missing');
+ const order={product:'DP-001',amount:1990,currency:'gbp',email:'puziryov.easyads@gmail.com'};
+ if(previous?.status==='sending')return reply(503,'Delivery pending manual review');
+ await store.setJSON(id,{...order,status:'sending'});
+ const dedup=crypto.createHash('sha256').update('factory-test:'+id).digest('hex');
+ const mail=await fetch('https://api.brevo.com/v3/smtp/email',{method:'POST',headers:{'api-key':brevo,'Content-Type':'application/json'},body:JSON.stringify({sender:{name:'ECOMILE Digital Products',email:'vitaly@puziryov.com'},replyTo:{email:'puziryov.easyads@gmail.com'},to:[{email:order.email}],subject:'[TEST] Your Before You Boost guide',textContent:'Thank you for your test purchase. Download your PDF using this link (valid for seven days):\n'+link+'\nFor help, reply to this email.',tags:['ECOMILE_FACTORY','DP-001'],headers:{idempotencyKey:dedup}})});
+ if(!mail.ok)return reply(502,'Email delivery requires review');
+ const result=await mail.json();
+ await store.setJSON(id,{...order,status:'sent',messageId:result.messageId||null,sentAt:new Date().toISOString()});
+ return reply(200,'Test email accepted by Brevo');
  }catch{return reply(500,'Verification unavailable')}
 };
