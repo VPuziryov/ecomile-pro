@@ -43,11 +43,11 @@ exports.handler = async e => {
  const brevo=process.env.FACTORY_BREVO_API_KEY;
  if(!brevo)return reply(503,'Email key missing');
  const order={product:'DP-001',amount:1990,currency:'gbp',email:'puziryov.easyads@gmail.com'};
- if(previous?.status==='sending')return reply(503,'Delivery pending manual review');
+ if(['sending','review'].includes(previous?.status))return reply(200,'Delivery pending manual review; no retry');
  await store.setJSON(id,{...order,status:'sending'});
  const dedup=crypto.createHash('sha256').update('factory-test:'+id).digest('hex');
  const mail=await fetch('https://api.brevo.com/v3/smtp/email',{method:'POST',headers:{'api-key':brevo,'Content-Type':'application/json'},body:JSON.stringify({sender:{name:'ECOMILE Digital Products',email:'vitaly@puziryov.com'},replyTo:{email:'puziryov.easyads@gmail.com'},to:[{email:order.email}],subject:'[TEST] Your Before You Boost guide',textContent:'Thank you for your test purchase. Download your PDF using this link (valid for seven days):\n'+link+'\nFor help, reply to this email.',tags:['ECOMILE_FACTORY','DP-001'],headers:{idempotencyKey:dedup}})});
- if(!mail.ok)return reply(502,'Email delivery requires review');
+ if(!mail.ok){const error=await mail.json().catch(()=>({}));console.error('Brevo rejected request',mail.status,String(error.code||'unknown').slice(0,80));await store.setJSON(id,{...order,status:'review',httpStatus:mail.status,errorCode:String(error.code||'unknown').slice(0,80)});return reply(200,'Email delivery requires manual review');}
  const result=await mail.json();
  await store.setJSON(id,{...order,status:'sent',messageId:result.messageId||null,sentAt:new Date().toISOString()});
  return reply(200,'Test email accepted by Brevo');
