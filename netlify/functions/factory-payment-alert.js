@@ -9,14 +9,14 @@ exports.handler=async e=>{
      if(process.env.FACTORY_TELEGRAM_ENABLED!=='true')return reply(503,'flag off');
      const {getStore,connectLambda}=await import('@netlify/blobs');
      connectLambda(e);
-     const store=getStore({name:'ecomile-factory-alerts',consistency:'strong'});
+     const store=getStore({name:'ecomile-factory-alerts'});
      const token=process.env.TELEGRAM_BOT_TOKEN;
      if(!token||!process.env.TELEGRAM_CHAT_ID)return reply(503,'configuration missing');
      const bot=await (await fetch('https://api.telegram.org/bot'+token+'/getMe')).json();
      if(bot.result?.username?.toLowerCase()!=='leadalertecomilebot')return reply(409,'bot mismatch');
      const result=await require('../lib/factory-notify').sendOnce(store,'qa/telegram-dp001-20261215','ТЕСТ · ECOMILE · DP-001\nПроверка уведомлений Before You Boost. Оплаты не было.');
      return reply(200,result);
-   }catch{return reply(503,'check failed')}
+   }catch(err){return reply(503,'check failed '+String(err.name).replace(/[^a-zA-Z]/g,'')+' '+(Number(err.status)||0))}
  }
  const secret=process.env.FACTORY_STRIPE_LIVE_WEBHOOK_SECRET;
  if(e.headers.host!=='ecomile.pro'||!secret||process.env.FACTORY_TELEGRAM_ENABLED!=='true')return reply(503,'Disabled');

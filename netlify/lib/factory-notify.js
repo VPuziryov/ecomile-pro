@@ -43,7 +43,7 @@ async function notify(e, kind, id) {
   try {
     const {connectLambda,getStore} = await import('@netlify/blobs');
     connectLambda(e);
-    const store = getStore({name:'ecomile-factory-alerts',consistency:'strong'});
+    const store = getStore({name:'ecomile-factory-alerts'});
     const text = ['ECOMILE · DP-001 · Before You Boost',labels[kind],'£19.90 · '+order.slice(0,12)].join('\n');
     return await sendOnce(store,order+'/'+kind,text);
   } catch {
