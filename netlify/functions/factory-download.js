@@ -14,16 +14,16 @@ exports.handler=async e=>{
  const id=e.queryStringParameters?.session_id||'';
  const token=(e.headers.cookie||'').match(/(?:^|;\s*)factory_delivery=([a-f0-9]{64})(?:;|$)/)?.[1];
  if(!(live?/^cs_live_[a-zA-Z0-9]+$/:/^cs_test_[a-zA-Z0-9]+$/).test(id)||!token)return fail(403,'Invalid delivery request');
- let verified=null;
+ let verified=false;
  try{
  const r=await fetch('https://api.stripe.com/v1/checkout/sessions/'+encodeURIComponent(id),{headers:{Authorization:'Bearer '+key}});if(!r.ok)return fail(403,'Payment not verified');
  const s=await r.json();const code=s.metadata?.factory_product;const p=Object.hasOwn(products,code)&&products[code];
  if(!p||s.livemode!==live||s.mode!=='payment'||s.status!=='complete'||s.payment_status!=='paid'||s.amount_total!==p.amount||s.currency!==p.currency||!s.payment_intent||s.metadata.delivery_hash!==crypto.createHash('sha256').update(token).digest('hex'))return fail(403,'Payment not verified');
  const pr=await fetch('https://api.stripe.com/v1/payment_intents/'+encodeURIComponent(s.payment_intent)+'?expand%5B%5D=latest_charge',{headers:{Authorization:'Bearer '+key}});if(!pr.ok)return fail(403,'Payment not verified');const pi=await pr.json();if(pi.amount_received!==p.amount||pi.currency!==p.currency||pi.livemode!==live||pi.status!=='succeeded'||!pi.latest_charge||pi.latest_charge.amount_refunded!==0||pi.latest_charge.disputed!==false)return fail(403,'Payment unavailable');
- verified={code,p};
+ verified=true;
  if(e.queryStringParameters?.verify==='1')return {statusCode:200,headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({paid:true,product:code,value:p.amount/100,currency:p.currency.toUpperCase(),live,event_id:crypto.createHash('sha256').update('factory-purchase:'+id).digest('hex')})};
- const {getStore,connectLambda}=await import('@netlify/blobs');connectLambda(e);const store=getStore({name:live?'ecomile-digital-products-live':'ecomile-digital-products-test'});const raw=await store.get(p.file,{type:'arrayBuffer'});const file=raw?Buffer.from(raw).toString('base64'):null;if(!file||!Buffer.from(file,'base64').subarray(0,5).equals(Buffer.from('%PDF-'))){if(live)await notify('DELIVERY ERROR',code,id,p.amount,p.currency);return fail(503,'File not configured');}
- if(live)await notify('PDF RESPONSE PREPARED',code,id,p.amount,p.currency);
+ const {getStore,connectLambda}=await import('@netlify/blobs');connectLambda(e);const store=getStore({name:live?'ecomile-digital-products-live':'ecomile-digital-products-test'});const raw=await store.get(p.file,{type:'arrayBuffer'});const file=raw?Buffer.from(raw).toString('base64'):null;if(!file||(live&&raw.byteLength!==105222)||!Buffer.from(file,'base64').subarray(0,5).equals(Buffer.from('%PDF-'))){if(live)await notify(e,'error',id);return fail(503,'File not configured');}
+ if(live)await notify(e,'pdf',id);
  return {statusCode:200,headers:{...headers,'Content-Type':'application/pdf','Content-Disposition':'attachment; filename="'+p.name+'"'},isBase64Encoded:true,body:file};
- }catch{if(live&&verified)await notify('DELIVERY ERROR',verified.code,id,verified.p.amount,verified.p.currency);return fail(500,'Delivery unavailable')}
+ }catch{if(live&&verified)await notify(e,'error',id);return fail(500,'Delivery unavailable')}
 };
