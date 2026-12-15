@@ -9,27 +9,6 @@ exports.handler=async e=>{
  if(!live&&(host!=='dp-001-landing--ecomile-pro.netlify.app'||process.env.FACTORY_TEST_ORIGIN!=='https://'+host))return fail(403,'Unknown site');
  const key=live?process.env.FACTORY_STRIPE_LIVE_KEY:process.env.FACTORY_STRIPE_TEST_KEY;
  const enabled=live?process.env.FACTORY_LIVE_ENABLED==='true':process.env.FACTORY_TEST_ENABLED==='true';
- if(live&&!enabled&&e.httpMethod==='GET'&&e.queryStringParameters?.readiness==='dp001'){
-   const reply=checks=>({statusCode:200,headers,body:JSON.stringify(checks)});
-   if(!/^(sk|rk)_live_/.test(key||''))return reply({ready:false});
-   const read=async resource=>{
-     try {
-       const r=await fetch('https://api.stripe.com/v1/'+resource,{headers:{Authorization:'Bearer '+key},signal:AbortSignal.timeout(6000)});
-       const status=r.status;
-       await r.body?.cancel();
-       return status;
-     }catch{return 0}
-   };
-   const [sessions,intents]=await Promise.all([read('checkout/sessions?limit=1'),read('payment_intents?limit=1&expand%5B%5D=data.latest_charge')]);
-   let pdf=false;
-   try{
-     const {getStore,connectLambda}=await import('@netlify/blobs');
-     connectLambda(e);
-     const raw=await getStore({name:'ecomile-digital-products-live'}).get('DP-001.pdf',{type:'arrayBuffer'});
-     pdf=raw?.byteLength===105222&&Buffer.from(raw).subarray(0,5).toString()==='%PDF-';
-   }catch{}
-   return reply({sessions,intents,pdf});
- }
  if(e.httpMethod==='GET')return {statusCode:200,headers,body:JSON.stringify({live,enabled:enabled&&!!key})};
  if(e.httpMethod!=='POST')return fail(405,'POST required');
  if(!enabled||!(live?/^(sk|rk)_live_/:/^sk_test_/).test(key||''))return fail(503,'Service disabled');
@@ -38,6 +17,13 @@ exports.handler=async e=>{
  if(e.headers.origin!==origin)return fail(403,'Invalid origin');
  try{
  const {product,immediate}=JSON.parse(e.body||'{}');const p=Object.hasOwn(products,product)&&products[product];if(immediate!==true)return fail(400,'Confirm immediate delivery');if(!p)return fail(400,'Unknown product');
+ // Never take a new payment if the live release is missing.
+ if(live){
+   const {getStore,connectLambda}=await import('@netlify/blobs');
+   connectLambda(e);
+   const raw=await getStore({name:'ecomile-digital-products-live'}).get('DP-001.pdf',{type:'arrayBuffer'});
+   if(raw?.byteLength!==105222||Buffer.from(raw).subarray(0,5).toString()!=='%PDF-')return fail(503,'Delivery unavailable');
+ }
  const token=(e.headers.cookie||'').match(/(?:^|;\s*)factory_delivery=([a-f0-9]{64})(?:;|$)/)?.[1]||crypto.randomBytes(32).toString('hex');
  const hash=crypto.createHash('sha256').update(token).digest('hex');
  const data=new URLSearchParams({mode:'payment','payment_method_types[0]':'card','line_items[0][price_data][currency]':p.currency,'line_items[0][price_data][unit_amount]':String(p.amount),'line_items[0][price_data][product_data][name]':p.name,'line_items[0][quantity]':'1','metadata[factory_product]':product,'metadata[delivery_hash]':hash,success_url:origin+'/before-you-boost/download/'+'?session_id={CHECKOUT_SESSION_ID}',cancel_url:origin+'/'+p.slug+'/?cancelled=1'});
