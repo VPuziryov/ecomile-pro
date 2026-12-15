@@ -9,6 +9,27 @@ exports.handler=async e=>{
  if(!live&&(host!=='dp-001-landing--ecomile-pro.netlify.app'||process.env.FACTORY_TEST_ORIGIN!=='https://'+host))return fail(403,'Unknown site');
  const key=live?process.env.FACTORY_STRIPE_LIVE_KEY:process.env.FACTORY_STRIPE_TEST_KEY;
  const enabled=live?process.env.FACTORY_LIVE_ENABLED==='true':process.env.FACTORY_TEST_ENABLED==='true';
+ if(live&&!enabled&&e.httpMethod==='GET'&&e.queryStringParameters?.readiness==='dp001'){
+   const reply=checks=>({statusCode:200,headers,body:JSON.stringify(checks)});
+   if(!/^(sk|rk)_live_/.test(key||''))return reply({ready:false});
+   const read=async resource=>{
+     try {
+       const r=await fetch('https://api.stripe.com/v1/'+resource,{headers:{Authorization:'Bearer '+key},signal:AbortSignal.timeout(6000)});
+       const status=r.status;
+       await r.body?.cancel();
+       return status;
+     }catch{return 0}
+   };
+   const [sessions,intents]=await Promise.all([read('checkout/sessions?limit=1'),read('payment_intents?limit=1&expand%5B%5D=data.latest_charge')]);
+   let pdf=false;
+   try{
+     const {getStore,connectLambda}=await import('@netlify/blobs');
+     connectLambda(e);
+     const raw=await getStore({name:'ecomile-digital-products-live'}).get('DP-001.pdf',{type:'arrayBuffer'});
+     pdf=raw?.byteLength===105222&&Buffer.from(raw).subarray(0,5).toString()==='%PDF-';
+   }catch{}
+   return reply({sessions,intents,pdf});
+ }
  if(e.httpMethod==='GET')return {statusCode:200,headers,body:JSON.stringify({live,enabled:enabled&&!!key})};
  if(e.httpMethod!=='POST')return fail(405,'POST required');
  if(!enabled||!(live?/^(sk|rk)_live_/:/^sk_test_/).test(key||''))return fail(503,'Service disabled');
