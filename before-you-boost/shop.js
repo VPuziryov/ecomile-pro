@@ -76,7 +76,10 @@
 
   if (live) {
     get('tracking').hidden = false;
-    const label = () => get('choice').textContent = allowed() ? 'Allowed' : 'Off';
+    const label = () => {
+      get('tracking').classList.toggle('prompt', !read(preference) && !navigator.globalPrivacyControl);
+      get('choice').textContent = allowed() ? 'Allowed' : 'Off';
+    };
     get('yes').onclick = () => {
       const previous = allowed();
       save(preference,'yes');
