@@ -16,8 +16,9 @@
           if (q.callMethod) q.callMethod.apply(q, arguments);
           else q.queue.push(arguments);
         };
-        Object.assign(q, {queue: [], loaded: true, version: '2.0'});
+        Object.assign(q, {push: q, queue: [], loaded: true, version: '2.0'});
         const script = document.createElement('script');
+        script.async = true;
         script.src = 'https://connect.facebook.net/en_US/fbevents.js';
         document.head.append(script);
         q('set','autoConfig',false,'1403441134581587');
@@ -25,8 +26,8 @@
       }
       const params = {value:19.90,currency:'GBP',content_ids:['DP-001'],content_type:'product'};
       const event_id = id || crypto.randomUUID();
-      window.fbq(name === 'ViewContent_dp001_7s' ? 'trackSingleCustom' : 'trackSingle','1403441134581587',name,params,{eventID:event_id});
-      (window.dataLayer ||= []).push({event:'factory_'+name,event_id,...params});
+      window.fbq(name === 'ViewContent_dp001_7s' ? 'trackCustom' : 'track',name,params,{eventID:event_id});
+      (window.dataLayer ||= []).push({event:name,event_id,...params});
       if (name === 'Purchase') save(key,'1');
     } catch {} // Analytics must never interrupt fulfilment.
   }
@@ -94,7 +95,7 @@
       const previous = allowed();
       save(preference,'yes');
       label();
-      if (!previous) track('ViewContent');
+      if (!previous) { track('PageView'); track('ViewContent'); }
       startDwell();
     };
     get('no').onclick = () => {
@@ -105,6 +106,7 @@
       if (window.fbq) { window.fbq('consent','revoke'); location.reload(); }
     };
     label();
+    track('PageView');
     track('ViewContent');
     startDwell();
   }
