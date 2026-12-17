@@ -25,7 +25,7 @@
       }
       const params = {value:19.90,currency:'GBP',content_ids:['DP-001'],content_type:'product'};
       const event_id = id || crypto.randomUUID();
-      window.fbq('trackSingle','1403441134581587',name,params,{eventID:event_id});
+      window.fbq(name === 'ViewContent_dp001_7s' ? 'trackSingleCustom' : 'trackSingle','1403441134581587',name,params,{eventID:event_id});
       (window.dataLayer ||= []).push({event:'factory_'+name,event_id,...params});
       if (name === 'Purchase') save(key,'1');
     } catch {} // Analytics must never interrupt fulfilment.
@@ -75,6 +75,16 @@
   }
 
   if (live) {
+    let dwellTimer, dwellSent = false;
+    function startDwell() {
+      if (!allowed() || dwellSent || dwellTimer) return;
+      dwellTimer = setTimeout(() => {
+        dwellTimer = undefined;
+        if (!allowed() || dwellSent) return;
+        dwellSent = true;
+        track('ViewContent_dp001_7s');
+      }, 7000);
+    }
     get('tracking').hidden = false;
     const label = () => {
       get('tracking').classList.toggle('prompt', !read(preference) && !navigator.globalPrivacyControl);
@@ -85,14 +95,18 @@
       save(preference,'yes');
       label();
       if (!previous) track('ViewContent');
+      startDwell();
     };
     get('no').onclick = () => {
+      clearTimeout(dwellTimer);
+      dwellTimer = undefined;
       save(preference,'no');
       label();
       if (window.fbq) { window.fbq('consent','revoke'); location.reload(); }
     };
     label();
     track('ViewContent');
+    startDwell();
   }
   const buttons = [...document.querySelectorAll('[data-buy]')];
   const checks = [...document.querySelectorAll('[data-consent]')];
