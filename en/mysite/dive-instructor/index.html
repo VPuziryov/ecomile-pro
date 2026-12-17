@@ -443,7 +443,7 @@ html{scroll-padding-top:calc(var(--bar-height,66px) + 6px)}
 </div>
 <p class="creator">Vitaliy Puziryov — Creator of MY SITE</p>
 </div>
-<form id="enquiry" novalidate="">
+<form id="enquiry" novalidate=""><p class="form-note" style="margin:0 0 16px">Test form. Only a test marker goes to a separate spreadsheet. Your details stay in this browser.</p>
 <div class="field">
 <label for="f-name">Your name</label>
 <input autocomplete="name" id="f-name" name="name" required="" type="text"/>
@@ -467,7 +467,7 @@ html{scroll-padding-top:calc(var(--bar-height,66px) + 6px)}
 </div>
 <button class="btn" type="submit">Send enquiry <span aria-hidden="true">↗</span></button>
 <div class="form-status" id="formStatus" role="status"></div>
-<p class="form-note">Your details are used to respond to your enquiry.</p>
+
 </form>
 </div>
 </section>
@@ -541,10 +541,10 @@ form.onsubmit=async e=>{
  if(!name.trim()){status.textContent='Please enter your name.';return}
  button.disabled=true;status.textContent='Sending…';
  try{
- const r=await fetch('/.netlify/functions/di-qa-sheet',{method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(30000),body:JSON.stringify({project:'mysite',name,email,messenger,contact:[email,messenger].filter(Boolean).join(' / '),company:'Dive Instructor · '+location,website:'',message:'MY SITE Dive Instructor — '+courses})});
+ const r=await fetch('/.netlify/functions/di-qa-sheet',{method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(30000),body:JSON.stringify({kind:'preview-marker',lang:'en'})});
  if(!r.ok||!(await r.json()).success)throw Error();
- status.textContent='Thank you. Your enquiry has been received.';form.reset();form.dispatchEvent(new Event('confirmed'))
- }catch{status.textContent='Delivery could not be confirmed. Check your details and connection, then try again.'}
+ status.textContent='Test entry saved in Google Sheets. Your details stayed in this browser.';form.reset();form.dispatchEvent(new Event('confirmed'))
+ }catch{status.textContent='Could not confirm the test entry. Please try again later.'}
  finally{button.disabled=false}
 };
 })();

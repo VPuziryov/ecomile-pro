@@ -443,7 +443,7 @@ html{scroll-padding-top:calc(var(--bar-height,66px) + 6px)}
 </div>
 <p class="creator">Vitaliy Puziryov — người sáng lập MY SITE</p>
 </div>
-<form id="enquiry" novalidate="">
+<form id="enquiry" novalidate=""><p class="form-note" style="margin:0 0 16px">Biểu mẫu thử nghiệm. Chỉ dấu kiểm tra được ghi vào bảng riêng. Thông tin của bạn vẫn ở trên trình duyệt.</p>
 <div class="field">
 <label for="f-name">Tên của bạn</label>
 <input autocomplete="name" id="f-name" name="name" required="" type="text"/>
@@ -467,7 +467,7 @@ html{scroll-padding-top:calc(var(--bar-height,66px) + 6px)}
 </div>
 <button class="btn" type="submit">Gửi yêu cầu <span aria-hidden="true">↗</span></button>
 <div class="form-status" id="formStatus" role="status"></div>
-<p class="form-note">Thông tin của bạn được dùng để trả lời yêu cầu này.</p>
+
 </form>
 </div>
 </section>
@@ -541,10 +541,10 @@ form.onsubmit=async e=>{
  if(!name.trim()){status.textContent='Vui lòng nhập tên.';return}
  button.disabled=true;status.textContent='Đang gửi…';
  try{
- const r=await fetch('/.netlify/functions/di-qa-sheet',{method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(30000),body:JSON.stringify({project:'mysite',name,email,messenger,contact:[email,messenger].filter(Boolean).join(' / '),company:'Dive Instructor · '+location,website:'',message:'MY SITE Dive Instructor — '+courses})});
+ const r=await fetch('/.netlify/functions/di-qa-sheet',{method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(30000),body:JSON.stringify({kind:'preview-marker',lang:'vn'})});
  if(!r.ok||!(await r.json()).success)throw Error();
- status.textContent='Cảm ơn bạn. Đã nhận yêu cầu.';form.reset();form.dispatchEvent(new Event('confirmed'))
- }catch{status.textContent='Chưa xác nhận được yêu cầu. Kiểm tra thông tin và kết nối rồi thử lại.'}
+ status.textContent='Đã ghi bản thử nghiệm vào Google Sheets. Thông tin của bạn không được gửi đi.';form.reset();form.dispatchEvent(new Event('confirmed'))
+ }catch{status.textContent='Chưa xác nhận được bản ghi thử nghiệm. Vui lòng thử lại sau.'}
  finally{button.disabled=false}
 };
 })();

@@ -12,10 +12,27 @@ reviews:[{student:'Mia · Lần lặn đầu tiên',quote:'Chúng tôi ở vùng
 faq:[{question:'Làm sao để giữ chỗ?',answer:'Chọn ngày, ghi kinh nghiệm và gửi tin nhắn. Chúng ta sẽ cùng xác nhận chi tiết.'},{question:'Tôi có thể đăng ký một mình không?',answer:'Có. Hãy hỏi về nhóm cùng trình độ hoặc buổi học riêng.'},{question:'Nếu thời tiết thay đổi thì sao?',answer:'Tôi sẽ liên hệ để trao đổi về điểm lặn khác hoặc đổi ngày.'}],privacy:'',pixel:''}
 function customise(update){
  const box=document.createElement('dialog');document.body.append(box)
- box.innerHTML='<form method="dialog"><h3>Thử thông tin của bạn</h3><label>Huấn luyện viên<input value="John Doe"></label><label>Địa điểm<input value="Hurghada, Biển Đỏ"></label><label>Màu sắc<select><option>Xanh biển</option><option>Đầm phá</option><option>Hoàng hôn</option></select></label><button class="btn btn-accent">Xem trước</button> <button type="reset" class="btn btn-sand">Đặt lại</button></form>'
- $('#try').onclick=()=>box.showModal()
- box.onclose=()=>{
- const [name,place,theme]=box.querySelector('form').elements
+ box.setAttribute('aria-labelledby','tryTitle')
+ box.style.maxHeight='90dvh'
+ box.innerHTML='<form method="dialog"><h3 id="tryTitle" style="padding-right:34px">Thử thông tin của bạn</h3><label>Huấn luyện viên<input value="John Doe"></label><label>Địa điểm<input value="Hurghada, Biển Đỏ"></label><label>Màu sắc<select><option>Xanh biển</option><option>Đầm phá</option><option>Hoàng hôn</option></select></label><button class="btn btn-accent">Xem trước</button> <button type="reset" class="btn btn-sand">Đặt lại</button> <button type="button" class="dismiss" style="color:#052638;background:transparent;border:0;text-decoration:underline;cursor:pointer;font:inherit;min-height:44px">Hủy</button><button type="button" class="dismiss" aria-label="Đóng mà không lưu" style="position:absolute;right:9px;top:8px;width:44px;height:44px;border:0;background:transparent;font:28px system-ui;color:#052638;cursor:pointer">×</button></form>'
+ const form=box.querySelector('form')
+ const [name,place,theme]=form.elements
+ let applied=[name.value,place.value,theme.selectedIndex]
+ $('#try').onclick=()=>{
+  ;[name.value,place.value,theme.selectedIndex]=applied
+  box.showModal()
+ }
+ const cancel=()=>box.close('cancel')
+ box.querySelectorAll('.dismiss').forEach(button=>button.onclick=cancel)
+ box.addEventListener('click',e=>{
+  if(e.target!==box)return
+  const r=box.getBoundingClientRect()
+  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)cancel()
+ })
+ form.onsubmit=e=>{
+ e.preventDefault()
+ applied=[name.value,place.value,theme.selectedIndex]
+ box.close('apply')
  all('.person').forEach(x=>x.textContent=name.value.trim()||example.name)
  all('.place').forEach(x=>x.textContent=place.value.trim()||example.location)
  const colors=[['#052638','#07344d','#0fb5c6'],['#04352e','#065044','#17c98b'],['#2b1535','#3d1e4a','#ff6b4a']][theme.selectedIndex]

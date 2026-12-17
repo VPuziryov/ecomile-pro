@@ -12,10 +12,27 @@ reviews:[{student:'Mia · First dive',quote:'We stayed in the shallows until I f
 faq:[{question:'How do I reserve a place?',answer:'Pick a date, add your experience and send the message. We’ll confirm the details together.'},{question:'Can I join on my own?',answer:'Yes. Ask about a group at your level or a private lesson.'},{question:'What happens if the weather changes?',answer:'I’ll contact you to discuss another site or a new date.'}],privacy:'',pixel:''}
 function customise(update){
  const box=document.createElement('dialog');document.body.append(box)
- box.innerHTML='<form method="dialog"><h3>Try your own details</h3><label>Instructor<input value="John Doe"></label><label>Location<input value="Hurghada, Red Sea"></label><label>Colour<select><option>Deep blue</option><option>Lagoon</option><option>Sunset</option></select></label><button class="btn btn-accent">Preview</button> <button type="reset" class="btn btn-sand">Reset</button></form>'
- $('#try').onclick=()=>box.showModal()
- box.onclose=()=>{
- const [name,place,theme]=box.querySelector('form').elements
+ box.setAttribute('aria-labelledby','tryTitle')
+ box.style.maxHeight='90dvh'
+ box.innerHTML='<form method="dialog"><h3 id="tryTitle" style="padding-right:34px">Try your own details</h3><label>Instructor<input value="John Doe"></label><label>Location<input value="Hurghada, Red Sea"></label><label>Colour<select><option>Deep blue</option><option>Lagoon</option><option>Sunset</option></select></label><button class="btn btn-accent">Preview</button> <button type="reset" class="btn btn-sand">Reset</button> <button type="button" class="dismiss" style="color:#052638;background:transparent;border:0;text-decoration:underline;cursor:pointer;font:inherit;min-height:44px">Cancel</button><button type="button" class="dismiss" aria-label="Close without saving" style="position:absolute;right:9px;top:8px;width:44px;height:44px;border:0;background:transparent;font:28px system-ui;color:#052638;cursor:pointer">×</button></form>'
+ const form=box.querySelector('form')
+ const [name,place,theme]=form.elements
+ let applied=[name.value,place.value,theme.selectedIndex]
+ $('#try').onclick=()=>{
+  ;[name.value,place.value,theme.selectedIndex]=applied
+  box.showModal()
+ }
+ const cancel=()=>box.close('cancel')
+ box.querySelectorAll('.dismiss').forEach(button=>button.onclick=cancel)
+ box.addEventListener('click',e=>{
+  if(e.target!==box)return
+  const r=box.getBoundingClientRect()
+  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)cancel()
+ })
+ form.onsubmit=e=>{
+ e.preventDefault()
+ applied=[name.value,place.value,theme.selectedIndex]
+ box.close('apply')
  all('.person').forEach(x=>x.textContent=name.value.trim()||example.name)
  all('.place').forEach(x=>x.textContent=place.value.trim()||example.location)
  const colors=[['#052638','#07344d','#0fb5c6'],['#04352e','#065044','#17c98b'],['#2b1535','#3d1e4a','#ff6b4a']][theme.selectedIndex]

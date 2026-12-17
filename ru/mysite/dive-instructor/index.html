@@ -443,7 +443,7 @@ html{scroll-padding-top:calc(var(--bar-height,66px) + 6px)}
 </div>
 <p class="creator">Виталий Пузырёв — создатель MY SITE</p>
 </div>
-<form id="enquiry" novalidate="">
+<form id="enquiry" novalidate=""><p class="form-note" style="margin:0 0 16px">Тестовая форма. В отдельную таблицу записывается только отметка о проверке. Ваши данные не отправляются.</p>
 <div class="field">
 <label for="f-name">Ваше имя</label>
 <input autocomplete="name" id="f-name" name="name" required="" type="text"/>
@@ -467,7 +467,7 @@ html{scroll-padding-top:calc(var(--bar-height,66px) + 6px)}
 </div>
 <button class="btn" type="submit">Отправить заявку <span aria-hidden="true">↗</span></button>
 <div class="form-status" id="formStatus" role="status"></div>
-<p class="form-note">Данные используются для ответа на ваше обращение.</p>
+
 </form>
 </div>
 </section>
@@ -541,10 +541,10 @@ form.onsubmit=async e=>{
  if(!name.trim()){status.textContent='Укажите ваше имя.';return}
  button.disabled=true;status.textContent='Отправка…';
  try{
- const r=await fetch('/.netlify/functions/di-qa-sheet',{method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(30000),body:JSON.stringify({project:'mysite',name,email,messenger,contact:[email,messenger].filter(Boolean).join(' / '),company:'Dive Instructor · '+location,website:'',message:'MY SITE Dive Instructor — '+courses})});
+ const r=await fetch('/.netlify/functions/di-qa-sheet',{method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(30000),body:JSON.stringify({kind:'preview-marker',lang:'ru'})});
  if(!r.ok||!(await r.json()).success)throw Error();
- status.textContent='Спасибо. Заявка получена.';form.reset();form.dispatchEvent(new Event('confirmed'))
- }catch{status.textContent='Доставка не подтверждена. Проверьте данные и соединение, затем повторите попытку.'}
+ status.textContent='Тестовая запись добавлена в Google Sheets. Ваши данные остались в браузере.';form.reset();form.dispatchEvent(new Event('confirmed'))
+ }catch{status.textContent='Не удалось подтвердить тестовую запись. Попробуйте позже.'}
  finally{button.disabled=false}
 };
 })();

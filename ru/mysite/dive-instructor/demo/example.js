@@ -12,10 +12,27 @@ reviews:[{student:'Mia · Первое погружение',quote:'Мы ост�
 faq:[{question:'Как забронировать место?',answer:'Выберите дату, укажите опыт и отправьте сообщение. Обсудим детали вместе.'},{question:'Можно прийти без напарника?',answer:'Да. Уточните, есть ли группа вашего уровня или индивидуальное занятие.'},{question:'Что будет, если изменится погода?',answer:'Я свяжусь с вами, чтобы выбрать другое место или дату.'}],privacy:'',pixel:''}
 function customise(update){
  const box=document.createElement('dialog');document.body.append(box)
- box.innerHTML='<form method="dialog"><h3>Примерьте сайт на себя</h3><label>Инструктор<input value="John Doe"></label><label>Город<input value="Хургада, Красное море"></label><label>Цвет<select><option>Глубина</option><option>Лагуна</option><option>Закат</option></select></label><button class="btn btn-accent">Посмотреть</button> <button type="reset" class="btn btn-sand">Сбросить</button></form>'
- $('#try').onclick=()=>box.showModal()
- box.onclose=()=>{
- const [name,place,theme]=box.querySelector('form').elements
+ box.setAttribute('aria-labelledby','tryTitle')
+ box.style.maxHeight='90dvh'
+ box.innerHTML='<form method="dialog"><h3 id="tryTitle" style="padding-right:34px">Примерьте сайт на себя</h3><label>Инструктор<input value="John Doe"></label><label>Город<input value="Хургада, Красное море"></label><label>Цвет<select><option>Глубина</option><option>Лагуна</option><option>Закат</option></select></label><button class="btn btn-accent">Посмотреть</button> <button type="reset" class="btn btn-sand">Сбросить</button> <button type="button" class="dismiss" style="color:#052638;background:transparent;border:0;text-decoration:underline;cursor:pointer;font:inherit;min-height:44px">Отмена</button><button type="button" class="dismiss" aria-label="Закрыть без сохранения" style="position:absolute;right:9px;top:8px;width:44px;height:44px;border:0;background:transparent;font:28px system-ui;color:#052638;cursor:pointer">×</button></form>'
+ const form=box.querySelector('form')
+ const [name,place,theme]=form.elements
+ let applied=[name.value,place.value,theme.selectedIndex]
+ $('#try').onclick=()=>{
+  ;[name.value,place.value,theme.selectedIndex]=applied
+  box.showModal()
+ }
+ const cancel=()=>box.close('cancel')
+ box.querySelectorAll('.dismiss').forEach(button=>button.onclick=cancel)
+ box.addEventListener('click',e=>{
+  if(e.target!==box)return
+  const r=box.getBoundingClientRect()
+  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)cancel()
+ })
+ form.onsubmit=e=>{
+ e.preventDefault()
+ applied=[name.value,place.value,theme.selectedIndex]
+ box.close('apply')
  all('.person').forEach(x=>x.textContent=name.value.trim()||example.name)
  all('.place').forEach(x=>x.textContent=place.value.trim()||example.location)
  const colors=[['#052638','#07344d','#0fb5c6'],['#04352e','#065044','#17c98b'],['#2b1535','#3d1e4a','#ff6b4a']][theme.selectedIndex]
