@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head><meta name="robots" content="noindex,nofollow"><meta http-equiv="Content-Security-Policy" content="default-src 'self';script-src 'self' 'unsafe-inline';style-src 'self' 'unsafe-inline';connect-src 'self';img-src 'self' data: blob:;form-action 'self';base-uri 'none'"><script src="/di-qa/isolate.js"></script>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1, viewport-fit=cover" name="viewport"/>
+<meta content="light" name="color-scheme"/>
+<link href="data:," rel="icon"/>
+<title>MY SITE for Dive Instructors — ECOMILE</title>
+<meta content="Independent dive instructor websites. Explore the fictional instructor John Doe and his demo courses. · €350" name="description"/>
+
+
+
+<style>
+  :root{
+    --bg:#f4ecdc; --bg-soft:#efe4cf; --ink:#14181c; --muted:#5b6066;
+    --line:rgba(20,24,28,.14); --card:#fffdf8; --dark:#171c21;
+    --accent:#0e5a6d; --accent-soft:#dcebe9;
+    --serif:"Cormorant Garamond",Georgia,serif;
+    --sans:"Source Sans 3",-apple-system,"Segoe UI",sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:17px;line-height:1.55;
+       padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+  img{display:block;max-width:100%}
+  a{color:inherit}
+  .wrap{max-width:1240px;margin:0 auto;padding:0 28px}
+  button,input,textarea,select{font:inherit;min-height:44px}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+  
+  header{border-bottom:1px solid var(--line)}
+  .bar{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:20px 0;flex-wrap:wrap}
+  .brand{font-weight:700;letter-spacing:.14em;font-size:14px;text-decoration:none}
+  .brand span{font-weight:400;color:var(--muted)}
+  nav{display:flex;gap:26px;flex-wrap:wrap}
+  nav a{text-decoration:none;font-size:15px;color:var(--muted);padding:6px 0}
+  nav a:hover{color:var(--ink)}
+  .bar .price-note{font-size:15px;color:var(--muted)}
+  .bar .price-note b{color:var(--ink)}
+
+  
+  section{padding:96px 0;border-bottom:1px solid var(--line)}
+  .kicker{font-size:13px;font-weight:700;letter-spacing:.22em;color:var(--muted);margin:0 0 26px}
+  h1,h2{font-family:var(--serif);font-weight:500;line-height:1.04;letter-spacing:-.01em;margin:0}
+  h2{font-size:clamp(42px,5.4vw,68px)}
+  .lead{font-size:20px;color:#33383e;max-width:34em}
+  .muted{color:var(--muted)}
+  .btn{display:inline-flex;align-items:center;gap:8px;background:var(--dark);color:#fff;text-decoration:none;
+       font-weight:600;font-size:16px;padding:14px 26px;border:1px solid var(--dark);border-radius:3px;cursor:pointer}
+  .btn:hover{background:#000}
+  .btn.ghost{background:transparent;color:var(--ink)}
+  .btn.ghost:hover{background:rgba(20,24,28,.06)}
+  .link-arrow{font-weight:700;text-decoration:none;border-bottom:2px solid var(--ink);padding-bottom:2px}
+  .link-arrow:hover{color:var(--accent);border-color:var(--accent)}
+
+  
+  .hero{padding:84px 0 104px;overflow:hidden}
+  .hero-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:56px;align-items:center}
+  .hero h1{font-size:clamp(54px,6.6vw,92px)}
+  .hero .lead{margin:30px 0 0;font-size:22px}
+  .owned{margin:26px 0 34px;color:var(--muted);font-size:17px}
+  .cta-row{display:flex;gap:14px;flex-wrap:wrap}
+  .hero-note{margin-top:26px;font-size:15px;color:var(--muted)}
+  .hero-note b{color:var(--ink)}
+
+  
+  .mock{position:relative;padding:10px 34px 44px 0}
+  .browser{background:var(--dark);border-radius:12px;box-shadow:0 34px 70px rgba(60,45,20,.28);
+           transform:rotate(-1.6deg);overflow:hidden;color:#f2ede2}
+  .browser-top{display:flex;align-items:center;gap:7px;padding:12px 16px;border-bottom:1px solid rgba(255,255,255,.12);font-size:13px;color:#aeb6bd}
+  .dot{width:9px;height:9px;border-radius:50%;background:#4a535c}
+  .browser-top .url{margin:0 auto}
+  .mini-site{padding:22px 26px 30px}
+  .mini-nav{display:flex;justify-content:space-between;align-items:baseline;gap:14px;flex-wrap:wrap}
+  .mini-name{font-family:var(--serif);font-size:21px;letter-spacing:.12em}
+  .mini-links{font-size:12.5px;color:#c8cfd5;display:flex;gap:16px}
+  .mini-photo{margin:18px 0 0;border-radius:4px;overflow:hidden;position:relative}
+  .mini-photo img{width:100%;height:250px;object-fit:cover}
+  .mini-photo figcaption{position:absolute;left:18px;bottom:14px;right:18px;color:#fff;
+    font-family:var(--serif);font-size:31px;line-height:1.1;text-shadow:0 2px 18px rgba(0,0,0,.55)}
+  .mini-photo figcaption small{display:block;font-family:var(--sans);font-size:13px;letter-spacing:.14em;margin-bottom:6px}
+  .mini-chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+  .chip{border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:5px 13px;font-size:13.5px}
+  .chip b{color:#9fd8e8;font-weight:600}
+  .phone{position:absolute;right:0;bottom:0;width:172px;background:#101418;border-radius:26px;padding:9px;
+         box-shadow:0 26px 50px rgba(60,45,20,.35)}
+  .phone-in{border-radius:19px;overflow:hidden;background:#0d2b36;color:#fff}
+  .phone-in img{height:230px;width:100%;object-fit:cover}
+  .phone-in .p-body{padding:13px 15px 16px}
+  .phone-in .p-name{font-family:var(--serif);letter-spacing:.1em;font-size:15px}
+  .phone-in .p-line{font-size:12.5px;color:#cfe3e8;margin-top:4px;line-height:1.45}
+  .phone-in .p-btn{margin-top:11px;background:#fff;color:#0d2b36;text-align:center;font-weight:700;
+                   font-size:13px;border-radius:3px;padding:8px 0}
+
+  
+  .cells{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--line);margin-top:52px}
+  .cell{padding:30px 32px 36px;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .cell:nth-child(3n){border-right:0}
+  .cell:nth-child(n+4){border-bottom:0}
+  .cell .num{font-size:13px;color:var(--muted)}
+  .cell h3{font-family:var(--serif);font-weight:500;font-size:30px;margin:34px 0 8px}
+  .cell p{margin:0;color:var(--muted);font-size:16px}
+  .section-note{margin-top:34px;font-size:18px;max-width:44em}
+
+  
+  .split{display:grid;grid-template-columns:1fr 1fr;gap:64px;align-items:center}
+  .demo-tag{font-size:13px;font-weight:700;letter-spacing:.2em;margin:34px 0 12px}
+  .inside{list-style:none;margin:26px 0 32px;padding:0}
+  .inside li{padding:11px 0;border-top:1px solid var(--line);display:flex;gap:12px}
+  .inside li::before{content:"—";color:var(--accent);font-weight:700}
+  .photo-panel{background:#2c343c;padding:34px;display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+  .photo-panel img{width:100%;height:100%;object-fit:cover;border-radius:3px}
+  .photo-panel .tall{aspect-ratio:3/4.1}
+  .photo-panel .wide{aspect-ratio:3/3.4;margin-top:44px}
+  .real-example{margin-top:30px;font-size:16px;color:var(--muted)}
+
+  
+  .own-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 72px;margin-top:20px}
+  .own{padding:30px 0;border-top:1px solid var(--line)}
+  .own h3{font-size:20px;margin:0 0 8px}
+  .own p{margin:0;color:var(--muted);max-width:34em}
+  .own.wide{grid-column:1/-1}
+  .honest{margin-top:44px;background:var(--bg-soft);border:1px solid var(--line);padding:28px 32px;
+          font-size:18px;max-width:none}
+  .honest b{font-family:var(--serif);font-size:24px;font-weight:600;display:block;margin-bottom:6px}
+
+  
+  .studio-wrap{display:grid;grid-template-columns:1fr 1fr;gap:64px;align-items:start;margin-top:64px}
+  .studio{background:var(--card);border:1px solid var(--line);border-radius:10px;
+          box-shadow:0 24px 50px rgba(60,45,20,.14);overflow:hidden}
+  .studio-head{background:var(--dark);color:#f2ede2;padding:16px 22px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+  .studio-head .s-title{font-weight:700;letter-spacing:.08em;font-size:14px}
+  .studio-head .s-sub{font-size:13px;color:#aeb6bd}
+  .s-row{display:flex;align-items:center;gap:14px;padding:16px 22px;border-top:1px solid var(--line)}
+  .s-row:first-of-type{border-top:0}
+  .s-label{font-size:12.5px;font-weight:700;letter-spacing:.14em;color:var(--muted);width:104px;flex:none}
+  .s-value{flex:1;font-size:16px}
+  .s-value input{width:100%;padding:8px 10px;border:1px solid var(--accent);border-radius:3px;background:#fff}
+  .s-edit{background:none;border:1px solid var(--line);border-radius:3px;padding:7px 16px;font-weight:600;
+          font-size:14.5px;cursor:pointer;min-height:38px}
+  .s-edit:hover{border-color:var(--ink)}
+  .s-preview{padding:16px 22px;background:var(--accent-soft);font-size:15px;color:#173f49}
+  .studio-note{font-size:14.5px;color:var(--muted);margin-top:14px}
+
+  
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:44px;margin-top:56px}
+  .step{border-top:2px solid var(--ink);padding-top:22px}
+  .step .num{font-size:13px;color:var(--muted)}
+  .step h3{font-size:21px;margin:14px 0 8px}
+  .step p{margin:0;color:var(--muted)}
+
+  
+  .contact-grid{display:grid;grid-template-columns:1fr 1fr;gap:64px;align-items:start}
+  .price{font-family:var(--serif);font-size:52px;font-weight:500;margin:34px 0 4px}
+  .price small{font-family:var(--sans);font-size:17px;color:var(--muted);margin-left:12px}
+  .price-box{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:8px 0 26px;margin-top:30px}
+  .creator{margin-top:26px;color:var(--muted)}
+  form{background:#fff;border:1px solid var(--line);padding:34px 36px 30px;box-shadow:0 24px 50px rgba(60,45,20,.10)}
+  .field{margin-bottom:20px}
+  label{display:block;font-weight:700;font-size:15.5px;margin-bottom:7px}
+  input[type=text],input[type=email],textarea{width:100%;border:1px solid #cfc8b8;border-radius:3px;
+    padding:12px 14px;background:#fffdf8;color:var(--ink)}
+  textarea{min-height:110px;resize:vertical}
+  .hint{font-size:13.5px;color:var(--muted);margin-top:6px}
+  form .btn{width:100%;justify-content:center}
+  .form-note{font-size:14px;color:var(--muted);margin:16px 0 0}
+  .form-status{display:none;margin-top:16px;background:var(--accent-soft);color:#173f49;
+               padding:14px 16px;font-size:15px;border-radius:3px}
+  .form-status.show{display:block}
+
+  
+  footer{padding:56px 0 64px}
+  .foot{display:flex;justify-content:space-between;gap:28px;flex-wrap:wrap;align-items:flex-start}
+  .foot .f-brand{font-weight:700;letter-spacing:.14em;font-size:14px}
+  .foot .f-sub{color:var(--muted);margin-top:8px;font-size:15px}
+  .foot-links{display:flex;gap:24px;flex-wrap:wrap}
+  .foot-links a{text-decoration:none;color:#33383e;padding:6px 0}
+  .foot-links a:hover{text-decoration:underline}
+
+  .toast{position:fixed;left:50%;bottom:calc(22px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    transform:translate(-50%,16px);background:var(--dark);color:#fff;padding:14px 22px;border-radius:4px;
+    font-size:15px;opacity:0;pointer-events:none;transition:.25s;max-width:min(92vw,520px);text-align:center;z-index:50}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+
+  @media (max-width:980px){
+    .hero-grid,.split,.studio-wrap,.contact-grid{grid-template-columns:1fr;gap:48px}
+    .cells{grid-template-columns:1fr 1fr}
+    .cell:nth-child(3n){border-right:1px solid var(--line)}
+    .cell:nth-child(2n){border-right:0}
+    .cell:nth-child(n+4){border-bottom:1px solid var(--line)}
+    .cell:nth-child(n+5){border-bottom:0}
+    .steps{grid-template-columns:1fr;gap:34px}
+    .own-grid{grid-template-columns:1fr}
+    nav{display:none}
+  }
+  @media (max-width:600px){
+    .wrap{padding:0 20px}
+    section{padding:64px 0}
+    .hero{padding:52px 0 72px}
+    .cells{grid-template-columns:1fr}
+    .cell{border-right:0!important;border-bottom:1px solid var(--line)!important}
+    .cell:last-child{border-bottom:0!important}
+    .cell h3{margin-top:18px}
+    .mock{padding-right:0;padding-bottom:120px}
+    .phone{width:150px}
+    .photo-panel{padding:20px;gap:12px}
+    form{padding:26px 22px}
+    .s-label{width:84px}
+  }
+</style>
+<link rel="canonical" href="https://ecomile.pro/en/mysite/dive-instructor/"><link rel="alternate" hreflang="en" href="https://ecomile.pro/en/mysite/dive-instructor/"><link rel="alternate" hreflang="ru" href="https://ecomile.pro/ru/mysite/dive-instructor/"><link rel="alternate" hreflang="vi" href="https://ecomile.pro/vn/mysite/dive-instructor/"><link rel="alternate" hreflang="x-default" href="https://ecomile.pro/en/mysite/dive-instructor/"><style>.toggle{display:none}.langs{display:flex;gap:6px}.langs a{display:inline-flex;align-items:center;min-height:44px;padding:0 6px;font-size:14px;text-decoration:none}.langs [aria-current]{text-decoration:underline;text-underline-offset:4px;font-weight:600}.demo-tag,.mini-name,.p-name{text-transform:none!important}
+section:focus{outline:none}.bar{position:relative}.s-row,.s-value,.studio,.field{min-width:0;overflow-wrap:anywhere}
+@media(max-width:1160px){header nav{display:none}header nav.expanded{display:grid;position:absolute;top:100%;left:0;right:0;background:var(--bg);z-index:90;gap:0;padding:14px 24px;box-shadow:0 8px 18px #0002}nav a{min-height:44px}.toggle{display:block;width:44px;height:44px;border:1px solid var(--line);border-radius:10px;background:transparent;color:inherit;font-size:23px;cursor:pointer}.bar{gap:8px;padding:10px 20px}.brand{flex:1}.langs{margin-left:auto}}
+@media(max-width:660px){header .brand{flex-basis:72%}.price-note{order:2}.langs{order:3}.bar{gap:3px}.studio-head{flex-wrap:wrap}.s-row{display:flex;flex-wrap:wrap;gap:8px}.s-label{width:100%}.s-value{flex:1}.s-edit{min-height:40px}h1,h2,.hero-copy{overflow-wrap:anywhere}.hero-grid,.studio-wrap,.contact-grid{grid-template-columns:minmax(0,1fr)}}
+
+/* Only the sales header. Preserve the document flow and reserve the actual height for anchors. */
+header[data-block="header"]{position:sticky;inset-block-start:0;z-index:100;background:var(--bg);box-shadow:0 2px 10px #171c2108}
+header .bar{flex-wrap:nowrap;gap:14px;padding:10px 22px}
+header .order{display:inline-flex;align-items:center;justify-content:center;min-height:44px;background:var(--dark);color:white;padding:0 16px;text-decoration:none;font-size:15px;white-space:nowrap;border-radius:4px}
+header .order:hover{background:var(--accent)}
+header .brand{min-width:0;max-width:230px;line-height:1.35}
+header .price-note,header nav a{white-space:nowrap}
+header nav{gap:16px}
+header nav.expanded{max-height:calc(100dvh - var(--bar-height,66px));overflow:auto;overscroll-behavior:contain}
+html{scroll-padding-top:calc(var(--bar-height,66px) + 6px)}
+@media(max-width:1320px){
+ header nav{display:none}
+ header nav.expanded{position:absolute;display:grid;top:100%;right:0;width:min(380px,100%);left:auto;padding:12px 20px;gap:0;background:var(--bg);box-shadow:0 10px 18px #0002}
+ header nav a{display:flex;align-items:center;min-height:44px}
+ header .toggle{display:block;width:44px;height:44px;flex-shrink:0;border:1px solid var(--line);border-radius:8px;background:transparent;color:inherit;font-size:23px;cursor:pointer;order:5}
+ header .brand{margin-right:auto;flex:0 1 230px}
+}
+@media(max-width:800px){
+ header .bar{gap:6px;padding:5px 12px}
+ header .brand{font-size:12px;letter-spacing:.07em}
+ header .price-note{display:none}
+ header .langs{order:1;gap:0}
+ header .order{order:2;font-size:14px;padding:0 12px}
+ header .langs a{min-width:34px;justify-content:center}
+}
+@media(max-width:580px){
+ header .brand{font-size:0;flex:1}
+ header .brand span{display:none}
+ header .brand:after{content:"MY SITE";font-size:12px;letter-spacing:.07em;white-space:nowrap}
+ header .bar{padding:5px 8px;gap:4px}
+ header .order{padding:0 9px;font-size:13px}
+ header .langs a{min-width:30px;font-size:13px;padding:0 4px}
+}
+#ms-consent{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);z-index:110;width:min(620px,96%);max-height:55dvh;overflow:auto;background:#fffdf8;padding:14px 18px;font-size:15px;box-shadow:0 6px 32px #0003;border:1px solid var(--line);border-radius:8px}
+#ms-consent button,#ms-cookie-settings{background:none;color:inherit;font:inherit;cursor:pointer}
+#ms-cookie-settings{border:none;text-decoration:underline}
+#ms-consent button{border:1px solid currentColor;padding:8px 14px;min-height:44px;margin:10px 6px 0 0;border-radius:4px}
+</style></head>
+<body data-page="mysite-home">
+<header data-block="header">
+<div class="wrap bar">
+<a aria-label="ECOMILE / MY SITE" class="brand" href="https://ecomile.pro/en/mysite/" rel="noopener" target="_blank">ECOMILE <span>/ MY SITE — DIVE INSTRUCTOR</span></a>
+<nav aria-label="Menu">
+<a href="#explore">Explore</a>
+<a href="#example">Live example</a>
+<a href="#ownership">Ownership</a>
+<a href="#process">How it works</a>
+</nav><div class="langs"><a href="/en/mysite/dive-instructor/" aria-current="page">EN</a><a href="/ru/mysite/dive-instructor/">RU</a><a href="/vn/mysite/dive-instructor/">VN</a></div>
+<div class="price-note">From <b>€350</b> · one-time</div>
+<a class="order" href="#contact">Order</a></div>
+</header>
+<main>
+<section class="hero" data-block="hero" style="border-bottom:1px solid var(--line)">
+<div class="wrap hero-grid">
+<div>
+<p class="kicker">ECOMILE PRESENTS</p>
+<h1 data-editable="hero_title">Your name.<br/>Your courses.<br/>Your site.</h1>
+<p class="lead" data-editable="hero_lead">A personal website for an independent dive instructor — your courses, prices, schedule and dive sites in one place, with enquiries coming directly to you. Not a page inside someone else’s platform.</p>
+<p class="owned">Made for you. Owned by you.</p>
+<div class="cta-row">
+<a class="btn" href="#example">See a live example <span aria-hidden="true">↗</span></a>
+<a class="btn ghost" href="#contact">Create my site <span aria-hidden="true">↓</span></a>
+</div>
+<p class="hero-note">For instructors who teach under their own name — <b>freelance, seasonal, or between dive centres.</b></p>
+</div>
+<div aria-label="Preview of a demo instructor website" class="mock">
+<div class="browser">
+<div class="browser-top"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="url">John Doe</span></div>
+<div class="mini-site">
+<div class="mini-nav">
+<span class="mini-name">John Doe</span>
+<span class="mini-links"><span>Courses</span><span>Schedule</span><span>Dive sites</span><span>Reviews</span></span>
+</div>
+<figure class="mini-photo" style="margin-bottom:0">
+<img alt="A dive instructor demonstrating a skill to three students underwater" src="dive-0.jpeg"/>
+<figcaption><small>HURGHADA · RED SEA</small>Learn to dive, calmly.</figcaption>
+</figure>
+<div class="mini-chips">
+<span class="chip">Open Water <b>€390</b></span>
+<span class="chip">Advanced <b>€320</b></span>
+<span class="chip">Next group <b>12 Jan</b></span>
+</div>
+</div>
+</div>
+<div aria-hidden="true" class="phone">
+<div class="phone-in">
+<img alt="Underwater course preview" src="dive-1.jpeg"/>
+<div class="p-body">
+<div class="p-name">John Doe</div>
+<div class="p-line">Courses, schedule and prices — always up to date.</div>
+<div class="p-btn">Message me</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section data-block="explore" id="explore">
+<div class="wrap">
+<p class="kicker">01 / EXPLORE</p>
+<h2 data-editable="explore_title">One site. Everything a student asks about.</h2>
+<p class="lead muted" style="margin-top:22px">The questions you answer in messages every week, answered once — on a page with your name on it.</p>
+<div class="cells">
+<div class="cell"><div class="num">01</div><h3>Courses &amp; prices</h3><p>What you teach, what is included, and what it costs. No “price on request”.</p></div>
+<div class="cell"><div class="num">02</div><h3>Schedule</h3><p>Your next groups and available dates, updated by you whenever plans change.</p></div>
+<div class="cell"><div class="num">03</div><h3>Dive sites</h3><p>The reefs, wrecks and walls you actually dive — with your photos, not stock ones.</p></div>
+<div class="cell"><div class="num">04</div><h3>About you</h3><p>Your certifications, experience and the way you teach. Why students choose you.</p></div>
+<div class="cell"><div class="num">05</div><h3>Reviews</h3><p>Words from your students, kept on your own page instead of a platform profile.</p></div>
+<div class="cell"><div class="num">06</div><h3>Direct enquiries</h3><p>A form and buttons that reach your WhatsApp or Telegram. No intermediary.</p></div>
+</div>
+<p class="section-note">A student can check the course, the dates and the price — and write to <b>you</b>, not to a platform that may show them three other instructors first.</p>
+</div>
+</section>
+<section data-block="example" id="example">
+<div class="wrap split">
+<div>
+<p class="kicker">02 / LIVE EXAMPLE</p>
+<h2>See it as a student would.</h2>
+<p class="demo-tag">John Doe — FICTIONAL INSTRUCTOR, HURGHADA</p>
+<p class="lead" style="font-size:19px">John Doe is a fictional instructor. Explore the demo as a student, then try it with your own name and location.</p>
+<ul class="inside">
+<li>Four courses with prices and what is included</li>
+<li>Group schedule you can filter by level</li>
+<li>Dive sites, student reviews and answers to common questions</li>
+<li>An enquiry form that prepares a message to WhatsApp or Telegram</li>
+</ul>
+<a class="link-arrow" data-demo-link="" href="./demo/">Open the demo instructor site ↗</a>
+<p class="real-example">And a real MY SITE, already live and owned by its author:
+        <a class="link-arrow" href="https://alisa.puziryov.com" rel="noopener" target="_blank">alisa.puziryov.com ↗</a></p>
+</div>
+<div class="photo-panel">
+<img alt="A dive instructor briefing students on a boat before a dive" class="tall" src="dive-2.webp"/>
+<img alt="An instructor guiding a student at the surface" class="wide" src="dive-3.jpeg"/>
+</div>
+</div>
+</section>
+<section data-block="ownership" id="ownership">
+<div class="wrap">
+<p class="kicker">03 / OWNERSHIP</p>
+<h2>Your site. Your control.</h2>
+<div class="own-grid">
+<div class="own">
+<h3>Personal design</h3>
+<p>A visual style built around you, your water and your way of teaching — not a template with your name pasted in.</p>
+</div>
+<div class="own">
+<h3>Your own space</h3>
+<p>A home for your courses and reputation that stays yours when you change dive centre, city or season.</p>
+</div>
+<div class="own wide">
+<h3>Manage your website yourself</h3>
+<p>Change a course price, move a group date, add a dive site or a review. Use your private, mobile-friendly Studio — no programming, GitHub or technical knowledge needed, and no asking anyone for permission.</p>
+</div>
+<div class="own">
+<h3>Independent ownership</h3>
+<p>You take control of your GitHub repository, Netlify site and Google Sheets enquiry log.</p>
+</div>
+<div class="own">
+<h3>No mandatory subscription</h3>
+<p>No mandatory Ecomile subscription, and no mandatory monthly hosting fee within the provider’s available limits.</p>
+</div>
+</div>
+<div class="studio-wrap">
+<div>
+<h2 style="font-size:clamp(34px,4vw,48px)">Between dives,<br/>from your phone.</h2>
+<p class="lead muted" style="margin-top:20px;font-size:19px">Prices change. Groups fill up. Weather moves a course by two days. In Studio you edit the field, save, and the site is already correct — try it here:</p>
+<p class="studio-note">This is a small working model of Studio. Your real Studio edits the same fields on your live site.</p>
+</div>
+<div>
+<div aria-label="Studio editing demo" class="studio">
+<div class="studio-head"><span class="s-title">STUDIO · PREVIEW</span><span class="s-sub">John Doe</span></div>
+<div class="s-row" data-field="course_price">
+<span class="s-label">COURSE</span>
+<span class="s-value" data-editable="course_price">Open Water Diver — €390</span>
+<button class="s-edit" type="button">Edit</button>
+</div>
+<div class="s-row" data-field="next_group">
+<span class="s-label">SCHEDULE</span>
+<span class="s-value" data-editable="next_group">Next group: 12 Jan · 1 place left</span>
+<button class="s-edit" type="button">Edit</button>
+</div>
+<div class="s-row" data-field="dive_site">
+<span class="s-label">DIVE SITE</span>
+<span class="s-value" data-editable="dive_site">Giftun Island — house reef &amp; wall</span>
+<button class="s-edit" type="button">Edit</button>
+</div>
+<div class="s-row" data-field="contact">
+<span class="s-label">CONTACT</span>
+<span class="s-value" data-editable="contact">WhatsApp &amp; Telegram buttons on</span>
+<button class="s-edit" type="button">Edit</button>
+</div>
+<div class="s-preview" id="studioPreview">Local preview: <b>Open Water Diver — €390</b> · Next group: 12 Jan · 1 place left</div>
+</div>
+</div>
+</div>
+<div class="honest">
+<b>What this does not promise.</b>
+      Students, bookings or income. Nobody honest can sell you those. What you get is the site itself: your name, your courses, your prices and your schedule, under your control — ready to share wherever you already talk to students.
+    </div>
+</div>
+</section>
+<section data-block="process" id="process">
+<div class="wrap">
+<p class="kicker">04 / PROCESS</p>
+<h2>How it works</h2>
+<div class="steps">
+<div class="step"><div class="num">01</div><h3>Tell me about your diving</h3>
+<p>Where you teach, which courses you offer, your prices and your photos. A conversation, not a questionnaire.</p></div>
+<div class="step"><div class="num">02</div><h3>I design and build your website</h3>
+<p>I set up your site and Studio around your courses and schedule, and show you the result before it goes live.</p></div>
+<div class="step"><div class="num">03</div><h3>Make it yours</h3>
+<p>Your finished website and its infrastructure are transferred to you, with Studio access to run it yourself.</p></div>
+</div>
+</div>
+</section>
+<section data-block="contact" id="contact" style="border-bottom:0">
+<div class="wrap contact-grid">
+<div>
+<p class="kicker">05 / GET IN TOUCH</p>
+<h2>Let’s create your instructor website.</h2>
+<p class="lead" style="margin-top:24px;font-size:19px">Tell me where you teach and what you offer. I’ll work out the scope and price with you.</p>
+<div class="price-box">
+<div class="price">From €350<small>One-time payment</small></div>
+<p class="muted" style="margin:6px 0 0">A standard MY SITE includes personalisation, Studio, publication and handover to its owner. Non-standard work may be quoted separately.</p>
+</div>
+<p class="creator">Vitaliy Puziryov — Creator of MY SITE</p>
+</div>
+<form id="enquiry" novalidate="">
+<div class="field">
+<label for="f-name">Your name</label>
+<input autocomplete="name" id="f-name" name="name" required="" type="text"/>
+</div>
+<div class="field">
+<label for="f-email">Email</label>
+<input autocomplete="email" id="f-email" name="email" required="" type="email"/>
+</div>
+<div class="field">
+<label for="f-messenger">Telegram / WhatsApp</label>
+<input id="f-messenger" name="messenger" placeholder="@username / +371…" type="text"/>
+<p class="hint">Enter @username, t.me/username, an international number with +, or wa.me/number.</p>
+</div>
+<div class="field">
+<label for="f-location">Where do you teach?</label>
+<input id="f-location" name="location" placeholder="City, country — and the water you dive" type="text"/>
+</div>
+<div class="field">
+<label for="f-courses">Which courses would you like on the site?</label>
+<textarea id="f-courses" name="courses" placeholder="For example: Open Water, Advanced, Rescue, guided fun dives…"></textarea>
+</div>
+<button class="btn" type="submit">Send enquiry <span aria-hidden="true">↗</span></button>
+<div class="form-status" id="formStatus" role="status"></div>
+<p class="form-note">Your details are used to respond to your enquiry.</p>
+</form>
+</div>
+</section>
+</main>
+<footer data-block="footer">
+<div class="wrap foot">
+<div>
+<div class="f-brand">ECOMILE</div>
+<div class="f-sub">© 2026 · Europe · Southeast Asia</div>
+</div>
+<div class="foot-links">
+<a href="https://ecomile.pro/en/mysite/" rel="noopener" target="_blank">MY SITE</a>
+<a href="https://alisa.puziryov.com" rel="noopener" target="_blank">A real example</a>
+<a href="#contact">Request a site</a>
+</div>
+</div>
+<button type="button" id="ms-cookie-settings">Cookie settings</button></footer>
+<div class="toast" id="toast" role="status"></div>
+<script>
+(function(){
+  var toast = document.getElementById('toast'), toastTimer;
+  function showToast(msg){
+    toast.textContent = msg;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toast.classList.remove('show'); }, 4200);
+  }
+
+  
+  var preview = document.getElementById('studioPreview');
+  function refreshPreview(){
+    var course = document.querySelector('[data-field="course_price"] .s-value').textContent.trim();
+    var group  = document.querySelector('[data-field="next_group"] .s-value').textContent.trim();
+    preview.innerHTML = 'Local preview: <b></b> · <span></span>';
+    preview.querySelector('b').textContent = course;
+    preview.querySelector('span').textContent = group;
+  }
+  document.querySelectorAll('.s-row').forEach(function(row){
+    var valueEl = row.querySelector('.s-value');
+    var btn = row.querySelector('.s-edit');
+    btn.addEventListener('click', function(){
+      if (btn.dataset.mode === 'save') {
+        var input = valueEl.querySelector('input');
+        valueEl.textContent = input.value.trim() || valueEl.dataset.before;
+        btn.textContent = 'Edit'; btn.dataset.mode = '';
+        refreshPreview();
+        showToast('Preview updated here only.');
+      } else {
+        valueEl.dataset.before = valueEl.textContent.trim();
+        var input = document.createElement('input');
+        input.type = 'text'; input.value = valueEl.dataset.before;
+        input.setAttribute('aria-label', 'Edit ' + row.dataset.field.replace('_',' '));
+        valueEl.textContent = ''; valueEl.appendChild(input);
+        input.focus(); input.select();
+        input.addEventListener('keydown', function(ev){ if (ev.key === 'Enter') btn.click(); });
+        btn.textContent = 'Save'; btn.dataset.mode = 'save';
+      }
+    });
+  });
+
+const form=document.querySelector('#enquiry'), status=document.querySelector('#formStatus');
+form.noValidate=false;
+for(const [field,max] of Object.entries({name:120,email:254,messenger:200,location:170,courses:2950}))form.elements[field].maxLength=max;
+form.elements.email.required=form.elements.name.required=true;
+form.onsubmit=async e=>{
+ e.preventDefault();
+ const button=form.querySelector('[type=submit]');
+ if(button.disabled)return;
+ const {name,email,messenger,location,courses}=Object.fromEntries(new FormData(form));
+ status.classList.add('show');
+ if(!name.trim()){status.textContent='Please enter your name.';return}
+ button.disabled=true;status.textContent='Sending…';
+ try{
+ const r=await fetch('/.netlify/functions/di-qa-sheet',{method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(30000),body:JSON.stringify({project:'mysite',name,email,messenger,contact:[email,messenger].filter(Boolean).join(' / '),company:'Dive Instructor · '+location,website:'',message:'MY SITE Dive Instructor — '+courses})});
+ if(!r.ok||!(await r.json()).success)throw Error();
+ status.textContent='Thank you. Your enquiry has been received.';form.reset();form.dispatchEvent(new Event('confirmed'))
+ }catch{status.textContent='Delivery could not be confirmed. Check your details and connection, then try again.'}
+ finally{button.disabled=false}
+};
+})();
+</script><script>function navigation(){
+ const header=document.querySelector('header'),menu=header.querySelector('nav')
+ const toggle=document.createElement('button')
+ menu.id='sections';toggle.type='button';toggle.className='toggle'
+ toggle.setAttribute('aria-controls',menu.id)
+ toggle.textContent='☰';toggle.setAttribute('aria-label',({ru:'Меню',vi:'Danh mục'})[document.documentElement.lang]||'Menu')
+ menu.before(toggle)
+ function open(value){menu.classList.toggle('expanded',value);toggle.setAttribute('aria-expanded',String(value));toggle.textContent=value?'×':'☰'}
+ open(false);toggle.onclick=()=>open(!menu.classList.contains('expanded'))
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&menu.classList.contains('expanded')){open(false);toggle.focus()}})
+ document.addEventListener('click',e=>{
+ if(e.target!==toggle)open(false)
+ const a=e.target.closest('a[href^="#"]')
+ if(a&&move(a.hash)){e.preventDefault();try{history.pushState(null,'',a.hash)}catch{}}
+ })
+ function move(hash){
+ const el=document.getElementById(hash.slice(1))
+ if(!el)return false
+ el.tabIndex=-1;el.focus({preventScroll:true});el.scrollIntoView({block:'start'});return true
+ }
+ window.addEventListener('hashchange',()=>move(location.hash))
+ if(location.hash)requestAnimationFrame(()=>move(location.hash))
+}
+
+navigation();const bar=document.querySelector("header");new ResizeObserver(()=>document.documentElement.style.setProperty("--bar-height",bar.offsetHeight+"px")).observe(bar)</script><aside id="ms-consent" role="region" aria-label="Cookie settings" hidden>Allow optional analytics and advertising cookies from Google and Meta? <a href="https://ecomile.pro/privacy/#en" target="_blank" rel="noopener">Privacy</a><br><button data-consent="accept">Accept</button><button data-consent="reject">Decline</button></aside><script data-tracking>(()=>{
+const form=document.querySelector('#enquiry');
+  const consent = document.getElementById('ms-consent');
+  const settings = document.getElementById('ms-cookie-settings');
+  const key = 'ecomile-optional-consent-v1', cookie = 'ecomile_optional_consent';
+  const valid = value => value === 'accept' || value === 'reject';
+  let choice = null;
+  const savedCookie = document.cookie.split('; ').find(value => value.startsWith(cookie + '='))?.split('=')[1];
+  if (valid(savedCookie)) choice = savedCookie;
+  else { try { const saved = localStorage.getItem(key); if (valid(saved)) choice = saved; } catch (_) {} }
+  let loaded = false, busy = false, formStarted = false, opener = null;
+  window.ecomileTrackingAllowed = () => choice === 'accept';
+  window.dataLayer = window.dataLayer || [];
+  function command() { window.dataLayer.push(arguments); }
+  const state = value => ({ad_storage:value, analytics_storage:value, ad_user_data:value, ad_personalization:value});
+  command('consent', 'default', state('denied'));
+  function track(type) {
+    if (choice === 'accept' && typeof window.trackMySiteEvent === 'function') window.trackMySiteEvent(type);
+  }
+  function loadTracking() {
+    if (loaded || choice !== 'accept') return;
+    loaded = true;
+    command('consent', 'update', state('granted'));
+    window.dataLayer.push({'gtm.start':Date.now(), event:'gtm.js'});
+    for (const src of ['/di-qa/pixel.js']) {
+      const script = document.createElement('script'); script.async = true; script.src = src; document.head.appendChild(script);
+    }
+  }
+  function save(value) {
+    choice = value;
+    try { localStorage.setItem(key, value); } catch (_) {}
+    document.cookie = `${cookie}=${value}; Max-Age=31536000; Path=/; SameSite=Lax${location.protocol === 'https:' ? '; Secure' : ''}`;
+  }
+  function revoke() {
+    command('consent', 'update', state('denied'));
+    if (typeof window.fbq === 'function') window.fbq('consent', 'revoke');
+    for (const item of document.cookie.split(';')) {
+      const name = item.trim().split('=')[0];
+      if (!/^(_ga|_gid|_gat|_gcl|_fbp|_fbc)/.test(name)) continue;
+      for (const domain of ['', location.hostname, '.'+location.hostname, '.ecomile.pro']) document.cookie = `${name}=; Max-Age=0; Path=/; SameSite=Lax${domain ? '; Domain='+domain : ''}`;
+    }
+    // Reload removes already installed third-party timers/listeners; rejection is persisted first.
+    if (loaded) location.reload();
+  }
+  settings.addEventListener('click', () => { opener = document.activeElement; consent.hidden = false; consent.querySelector('button').focus(); });
+  consent.addEventListener('keydown', event => { if (event.key === 'Escape') { consent.hidden = true; opener?.focus(); } });
+  consent.querySelectorAll('[data-consent]').forEach(button => button.addEventListener('click', () => {
+    if (busy) return;
+    save(button.dataset.consent); consent.hidden = true; opener?.focus();
+    if (choice === 'accept') loadTracking(); else revoke();
+  }));
+  window.addEventListener('storage', event => {
+    if (event.key !== key || !valid(event.newValue)) return;
+    save(event.newValue); if (choice === 'reject') revoke(); else loadTracking();
+  });
+  if (choice === 'accept') loadTracking();
+  if (!valid(choice)) consent.hidden = false;
+  document.querySelectorAll('[data-demo-link]').forEach(link => link.addEventListener('click', () => track('demo')));
+  form.addEventListener('input', event => {
+    for (const name of ['email', 'messenger']) form.elements.namedItem(name).setCustomValidity('');
+    event.target.setCustomValidity?.('');
+    if (!formStarted && choice === 'accept' && typeof window.trackMySiteEvent === 'function') { track('formStart'); formStarted = true; }
+  });
+form.addEventListener('confirmed',()=>track('lead'))
+})();
+</script></body></html>

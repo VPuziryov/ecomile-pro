@@ -1,0 +1,9 @@
+<!doctype html><html lang=en><meta name="robots" content="noindex,nofollow"><meta http-equiv="Content-Security-Policy" content="default-src 'self';script-src 'self' 'unsafe-inline';style-src 'self' 'unsafe-inline';connect-src 'self';img-src 'self' data: blob:;form-action 'self';base-uri 'none'"><script src="/di-qa/isolate.js"></script><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>My Site · Studio</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:660px;padding:18px;background:#eef5f5;color:#052638;font:16px/1.5 system-ui}input,textarea,select,button{display:block;width:100%;padding:12px;border:1px solid #acc;border-radius:10px;font:inherit;background:white}button{background:#06344d;color:white;cursor:pointer;margin:8px 0}details,fieldset,header{background:white;border:0;border-radius:14px;padding:16px;margin:12px 0;min-width:0}fieldset{background:#eff6f6}label{display:block;margin:10px 0}summary{font-weight:bold;cursor:pointer}header{position:sticky;top:0;box-shadow:0 6px 24px #0232}header button{width:auto;display:inline-block;margin:0 6px 0 0}img{width:120px}output{display:block;color:#065460}button:disabled{opacity:.5}
+</style>
+<h1>MY SITE / Studio</h1>
+<form id=login><label>Owner password<input type=password required autocomplete=current-password></label><button>Sign in</button>
+<details><summary>Forgot your password?</summary>Open your site in Netlify. In Project configuration → Environment variables replace STUDIO_PASSWORD with a unique random password (at least 16 ASCII characters). Deploy the site again. Your saved content stays in Blobs.</details></form>
+<header><div hidden id=actions><button id=save>Save & publish</button><button id=logout>Sign out</button><a href="/di-qa/" target="_blank">View site</a></div><output role=status></output></header>
+<main></main><script type=module src="studio.mjs"></script></html>
