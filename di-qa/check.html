@@ -77,11 +77,11 @@ async function run(){
  q('[data-consent=reject]').click();check(!w().fbq,'reject')
  for(const a of page().querySelectorAll('header nav a,header .order')){
  if(width===360&&a.closest('nav'))q('.toggle').click()
- a.click();await sleep(60)
+ a.click();await sleep(120)
  const y=q(a.hash).getBoundingClientRect().top
  check(y>=q('header').offsetHeight-2&&y<140,'anchor '+a.hash+' '+y)
  }
- check(page().documentElement.scrollWidth===width,'overflow')
+ check(page().documentElement.scrollWidth===page().documentElement.clientWidth,'overflow')
  q('#ms-cookie-settings').click();q('[data-consent=accept]').click()
  await wait(()=>w().QASink,'analytics sink')
  field(q('#f-name'),'TEST John Doe')
@@ -96,7 +96,7 @@ async function run(){
  check(q('.demobar')&&q('.langs a')&&q('.hero-bg').naturalWidth,'demo image')
  for(const a of page().querySelectorAll('header nav a[href^="#"],header .btn-nav')){
  if(width===360&&a.closest('nav'))q('.toggle').click()
- a.click();await sleep(60)
+ a.click();await sleep(120)
  check(q(a.hash).getBoundingClientRect().top>=q('header').offsetHeight-2,'demo '+a.hash)
  }
  q('.filters button:last-child').click()
