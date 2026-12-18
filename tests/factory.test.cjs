@@ -62,6 +62,9 @@ for(const product of ['PPS','DP-001'])test(product+' • isolated checkout, deli
  for(const [asset,f] of Object.entries(products.PPS.files)){
   const sample=await get({asset,part:'0'})
   assert.equal(sample.statusCode,200)
+  assert.equal(sample.headers['Content-Type'],asset.endsWith('-html')?'application/octet-stream':'application/pdf')
+  assert.match(sample.headers['Cache-Control'],/no-transform/)
+  assert.equal(F.digest(Buffer.from(sample.body,'base64')),sample.headers['X-Digest'])
   assert(Buffer.from(sample.body,'base64').length<2000)
   assert.equal((await F.asset({live:true},'PPS',f)).length,files[f.file].length)
   const original=F.asset
