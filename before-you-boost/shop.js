@@ -6,29 +6,28 @@
   const read = key => { try { return localStorage.getItem(key); } catch { return null; } };
   const save = (key, value) => { try { localStorage.setItem(key, value); } catch {} };
   const allowed = () => live && read(preference) === 'yes' && !navigator.globalPrivacyControl;
-  function track(name, id) {
+  window.ecomileFactoryTrackingAllowed = allowed;
+  let pixelReady;
+  function loadPixel() {
+    if (!allowed()) return Promise.resolve(false);
+    if (!pixelReady) pixelReady = new Promise(resolve => {
+      const script = document.createElement('script');
+      script.src = '/assets/js/pixel.js?v=factory1';
+      script.onload = () => resolve(typeof window.ecomileFactoryTrack === 'function');
+      script.onerror = () => { pixelReady = undefined; resolve(false); };
+      document.head.append(script);
+    });
+    return pixelReady;
+  }
+  async function track(name, id) {
     if (!allowed()) return;
     try {
       const key = 'factory_purchase_' + id;
       if (name === 'Purchase' && read(key)) return;
-      if (!window.fbq) {
-        const q = window.fbq = window._fbq = function () {
-          if (q.callMethod) q.callMethod.apply(q, arguments);
-          else q.queue.push(arguments);
-        };
-        Object.assign(q, {push: q, queue: [], loaded: true, version: '2.0'});
-        const script = document.createElement('script');
-        script.async = true;
-        script.src = 'https://connect.facebook.net/en_US/fbevents.js';
-        document.head.append(script);
-        q('set','autoConfig',false,'1403441134581587');
-        q('init','1403441134581587');
-      }
+      if (!await loadPixel() || !allowed()) return;
       const params = {value:19.90,currency:'GBP',content_ids:['DP-001'],content_type:'product'};
       const event_id = id || crypto.randomUUID();
-      window.fbq(name === 'ViewContent_dp001_7s' ? 'trackCustom' : 'track',name,params,{eventID:event_id});
-      (window.dataLayer ||= []).push({event:name,event_id,...params});
-      if (name === 'Purchase') save(key,'1');
+      if (window.ecomileFactoryTrack(name,params,event_id) && name === 'Purchase') save(key,'1');
     } catch {} // Analytics must never interrupt fulfilment.
   }
 
@@ -143,7 +142,7 @@
         body:JSON.stringify({product:'DP-001',immediate:checks[0].checked}),signal:AbortSignal.timeout(20000)});
       const j = await r.json();
       if (!r.ok || new URL(j.url).origin !== 'https://checkout.stripe.com') throw Error();
-      track('InitiateCheckout');
+      await Promise.race([track('InitiateCheckout'),new Promise(resolve=>setTimeout(resolve,300))]);
       location.assign(j.url);
     } catch {
       busy=false;
