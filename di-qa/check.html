@@ -1,0 +1,130 @@
+<!doctype html><meta charset=utf-8><meta name=robots content=noindex><title>MY SITE · isolated preview diagnostics</title>
+<style>body{font:16px/1.5 system-ui;margin:2em;color:#06344d}button,input{padding:10px}iframe{height:640px;border:1px solid grey}pre{white-space:pre-wrap}</style>
+<h1>MY SITE · Preview QA</h1>
+<label>QA run code <input id=key autocomplete=off></label>
+<button id=verify>Check storage</button>
+<button id=run>Test Studio and pages</button>
+<button id=send>Test isolated Leads</button>
+<pre></pre><iframe title="Test viewport"></iframe>
+<script>
+const frame=document.querySelector('iframe'),log=x=>document.querySelector('pre').textContent+=x+'\n'
+const code=()=>document.querySelector('#key').value,headers=()=>({Authorization:'Bearer '+code()})
+const api='/.netlify/functions/di-qa-',sleep=n=>new Promise(r=>setTimeout(r,n))
+const page=()=>frame.contentDocument,q=sel=>page().querySelector(sel),w=()=>frame.contentWindow
+function check(value,msg){if(!value)throw Error(msg)}
+async function wait(f,l){for(let i=0;i<120;i++){if(f())return;await sleep(100)}throw Error('timeout '+l+' '+(q('output')?.textContent||''))}
+async function load(path,width=360){
+ frame.width=width
+ await new Promise(resolve=>{frame.onload=()=>resolve();frame.src=path})
+ check(w().location.pathname===path.split('?')[0],'unexpected path '+w().location.pathname)
+ page().documentElement.style.scrollBehavior='auto'
+ await sleep(180)
+}
+const langs=['en','ru','vn']
+function field(el,v){el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}))}
+const eventList=()=>Array.from(w().fbq?.queue||[],x=>x[1])
+async function verify(){
+ const wrong=await fetch(api+'store?login',{method:'POST'})
+ log('Bad password '+wrong.status)
+ const auth=await fetch(api+'store?login',{method:'POST',headers:headers()})
+ log('Blobs login '+auth.status)
+ if(!auth.ok)return
+ const sheet=await fetch(api+'sheet',{headers:headers()})
+ log('Sheet identity '+sheet.status+' '+JSON.stringify(await sheet.json()))
+}
+async function run(){
+ await load('/di-qa/studio/')
+ field(q('#login input'),code());q('#login button').click()
+ await wait(()=>q('main fieldset'),'Studio login')
+ const inputs=()=>page().querySelectorAll('main details:first-of-type label input,main details:first-of-type label textarea')
+ const labels=()=>page().querySelectorAll('main details:first-of-type label')
+ for(const [i,x] of [[0,'TEST John Doe'],[1,'QA'],[8,'12025550129'],[9,'qa_mock_instructor'],[10,'000000000000001'],[11,'https://example.org/privacy']])field(labels()[i].querySelector('input,textarea'),x)
+ const img=await fetch('/en/mysite/dive-instructor/demo/assets/lesson.jpg')
+ const dt=new DataTransfer();dt.items.add(new File([await img.blob()],'sample.jpg',{type:'image/jpeg'}))
+ const upload=q('main input[type=file]');upload.files=dt.files;upload.dispatchEvent(new Event('change'))
+ await wait(()=>!q('#save').disabled&&q('main img').naturalWidth,'photo')
+ if(!q('#courses fieldset')){
+ q('#courses button').click();const ins=page().querySelectorAll('#courses input');field(ins[0],'Open Water');field(ins[1],'€390')
+ q('#schedule button').click();const selects=page().querySelectorAll('#schedule select'),fields=page().querySelectorAll('#schedule input')
+ field(selects[0],'Open Water');field(selects[1],'Beginner');field(fields[0],'2030-01-01');field(fields[2],'3')
+ }
+ for(const l of langs){
+ const pick=q('main>fieldset select');pick.value=l;pick.dispatchEvent(new Event('change'))
+ if(!q('main>fieldset input').checked)q('main>fieldset input').click()
+ field(labels()[4].querySelector('input'),'QA '+l)
+ }
+ q('#save').click();await wait(()=>q('output').textContent==='Published.','save')
+ log('Studio photo, course, dates and 3 language profiles saved')
+ const record=await (await fetch(api+'store')).json()
+ check(record.data.enabled.length===3,'profile languages')
+ for(const l of langs){
+ localStorage.removeItem('meta-v1-000000000000001')
+ await load('/di-qa/?lang='+l)
+ await wait(()=>q('#prefs')&&q('.hero-bg')?.naturalWidth,'photo read')
+ check(q('h1').textContent==='QA '+l&&q('.course')&&q('.slot'),'profile')
+ check(!w().fbq,'early Pixel');q('dialog button').click()
+ q('.slot button').click();q('.btn-wa').click();check(w().qaTarget.startsWith('https://wa.me/12025550129?text='),'WA')
+ q('.btn-tg').click();check(w().qaTarget.startsWith('https://t.me/qa_mock_instructor?text='),'TG')
+ check(eventList().includes('Contact')&&eventList().includes('PageView'),'Contact')
+ log(l+' Blobs read, WA/TG drafts, consent, PageView + Contact OK')
+ }
+ for(const l of langs){
+ const base='/'+l+'/mysite/dive-instructor/'
+ for(const width of [360,1440]){
+ localStorage.removeItem('ecomile-optional-consent-v1');document.cookie='ecomile_optional_consent=;Max-Age=0;Path=/'
+ await load(base,width)
+ check(!w().fbq,'early tracking')
+ q('[data-consent=reject]').click();check(!w().fbq,'reject')
+ for(const a of page().querySelectorAll('header nav a,header .order')){
+ if(width===360&&a.closest('nav'))q('.toggle').click()
+ a.click();await sleep(120)
+ const y=q(a.hash).getBoundingClientRect().top
+ check(y>=q('header').offsetHeight-2&&y<140,'anchor '+a.hash+' '+y)
+ }
+ check(page().documentElement.scrollWidth===page().documentElement.clientWidth,'overflow')
+ q('#ms-cookie-settings').click();q('[data-consent=accept]').click()
+ await wait(()=>w().QASink,'analytics sink')
+ field(q('#f-name'),'TEST John Doe')
+ q('[data-demo-link]').addEventListener('click',e=>e.preventDefault())
+ q('[data-demo-link]').click()
+ check(['PageView','Click_Demo_MySite','Start_Form_MySite'].every(x=>eventList().includes(x)),'pixel '+eventList())
+ if(width===360){await wait(()=>eventList().includes('ViewContent_MySite_Home_7s'),'view')}
+ log(l+' '+width+' sales menu & Pixel '+eventList().slice(1).join(', '))
+ q('#ms-cookie-settings').click();q('[data-consent=reject]').click();await sleep(900)
+ await wait(()=>w().ecomileTrackingAllowed&&!w().ecomileTrackingAllowed()&&!w().fbq,'revocation')
+ await load(base+'demo/',width)
+ check(q('.demobar')&&q('.langs a')&&q('.hero-bg').naturalWidth,'demo image')
+ for(const a of page().querySelectorAll('header nav a[href^="#"],header .btn-nav')){
+ if(width===360&&a.closest('nav'))q('.toggle').click()
+ a.click();await sleep(120)
+ check(q(a.hash).getBoundingClientRect().top>=q('header').offsetHeight-2,'demo '+a.hash)
+ }
+ q('.filters button:last-child').click()
+ check(page().querySelectorAll('.slot:not([hidden])').length===2,'filter')
+ q('.slot:not([hidden]) button').click()
+ check(q('pre').textContent.includes('2027-01-16'),'date')
+ log(l+' '+width+' demo navigation & date OK')
+ }}
+}
+async function send(){
+ sessionStorage.setItem('diqa',code())
+ for(const l of langs){
+ await load('/'+l+'/mysite/dive-instructor/')
+ q('#ms-cookie-settings').click();q('[data-consent=accept]').click()
+ await wait(()=>w().QASink,'analytics sink')
+ field(q('#f-name'),'TEST John Doe');field(q('#f-email'),'qa@example.com');field(q('#f-courses'),'TEST')
+ q('#enquiry button').click()
+ await wait(()=>!q('#enquiry button').disabled,'form')
+ log(l+' '+q('#formStatus').textContent+' '+eventList().join(', '))
+ check(eventList().includes('Lead_Form_MySite'),'lead event')
+ await load('/di-qa/?lang='+l);await wait(()=>q('[name=reply]'),'form ready')
+ field(q('form input'),'TEST John Doe');field(q('[name=reply]'),'qa@example.com')
+ q('.msg-preview form button').click()
+ await wait(()=>q('.msg-preview form output').textContent,'instructor form')
+ log(l+' '+q('.msg-preview form output').textContent)
+ }
+}
+for(const f of [verify,run,send])document.getElementById(f.name).onclick=async()=>{
+ try{await f();log(f.name+' complete')}catch(e){log('FAIL '+e.message)}finally{sessionStorage.removeItem('diqa')}
+}
+</script>
