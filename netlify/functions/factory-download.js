@@ -17,6 +17,6 @@ exports.handler=async e=>{
   if(!Number.isInteger(part)||part<0||part>=count||count>1&&q.part===undefined)return F.fail(416)
   const pdf=f.name.endsWith('.pdf')
   if(c.live&&part===count-1)await notify(e,pdf?'pdf':'html',id,code)
-  return {statusCode:200,headers:{...F.headers,'Content-Type':count>1?'application/octet-stream':pdf?'application/pdf':'text/html; charset=utf-8','Content-Disposition':'attachment; filename="'+f.name+'"','X-Parts':String(count),'X-Digest':F.digest(buf)},isBase64Encoded:true,body:buf.subarray(part*chunk,(part+1)*chunk).toString('base64')}
+  return {statusCode:200,headers:{...F.headers,...(code==='PPS'?{'Cache-Control':'private, no-store, no-transform'}:{}),'Content-Type':count>1||code==='PPS'&&!pdf?'application/octet-stream':pdf?'application/pdf':'text/html; charset=utf-8','Content-Disposition':'attachment; filename="'+f.name+'"','X-Parts':String(count),'X-Digest':F.digest(buf)},isBase64Encoded:true,body:buf.subarray(part*chunk,(part+1)*chunk).toString('base64')}
  }catch{if(c?.live&&o)await notify(e,'error',o.id,o.code);return F.fail(503)}
 }
