@@ -2,21 +2,17 @@ const F=require('../lib/factory')
 exports.handler=async e=>{
  const c=F.context(e)
  if(!c)return F.fail()
- const pass=process.env.FACTORY_PREVIEW_ACCESS
- const locked=c.preview&&(!pass||pass.length<24)
- if(e.httpMethod==='GET')return F.json(200,{live:c.live,enabled:c.enabled&&!locked&&!!F.allowed(F.product(e.queryStringParameters?.product||'DP-001'),c)})
+ if(e.httpMethod==='GET')return F.json(200,{live:c.live,enabled:c.enabled&&!!F.allowed(F.product(e.queryStringParameters?.product||'DP-001'),c)})
  if(e.httpMethod!=='POST')return F.fail(405)
- if(!c.enabled||locked)return F.fail(503)
+ if(!c.enabled)return F.fail(503)
  if(e.headers.origin!==c.origin)return F.fail()
  try{
-  const {product:code,immediate,language,previewCode}=JSON.parse(e.body||'{}'),p=F.product(code)
-  if(c.preview&&previewCode!==pass)return F.fail()
+  const {product:code,immediate,language}=JSON.parse(e.body||'{}'),p=F.product(code)
   if(!c.live&&!c.preview&&code!=='DP-001')return F.fail()
   if(immediate!==true||!F.allowed(p,c))return F.fail(400)
   const lang=p.languages?.includes(language)?language:'en'
   const path=p.languages?'/'+lang+'/'+p.slug+'/':'/'+p.slug+'/'
-  const db=await F.store(c)
-  if(!(await Promise.all(Object.values(p.files).map(f=>F.file(db,f,c.live)))).every(Boolean))return F.fail(503)
+  if(!(await Promise.all(Object.values(p.files).map(f=>F.asset(c,code,f)))).every(Boolean))return F.fail(503)
   const token=c.token||F.random()
   const data=new URLSearchParams({
     mode:'payment','payment_method_types[0]':'card','line_items[0][price_data][currency]':p.currency,

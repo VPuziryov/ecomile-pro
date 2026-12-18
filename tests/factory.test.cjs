@@ -2,8 +2,8 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const F=require('../netlify/lib/factory'),products=require('../netlify/lib/factory-products.json')
 const handler=name=>require('../netlify/functions/factory-'+name).handler
 const host='deploy-preview-8--ecomile-pro.netlify.app',origin='https://'+host
-const pin=F.random()
-Object.assign(process.env,{CONTEXT:'deploy-preview',FACTORY_TEST_ENABLED:'true',FACTORY_STRIPE_TEST_KEY:'sk_test_'+F.random(),FACTORY_PREVIEW_ACCESS:pin,FACTORY_TELEGRAM_ENABLED:'false'})
+
+Object.assign(process.env,{CONTEXT:'deploy-preview',FACTORY_TEST_ENABLED:'true',FACTORY_STRIPE_TEST_KEY:'sk_test_'+F.random(),FACTORY_TELEGRAM_ENABLED:'false'})
 const stores={},db=kind=>{
  const m=stores[kind]??=new Map()
  return {get:async k=>m.get(k),set:async(k,v,o)=>{if(o?.onlyIfNew&&m.has(k))return {modified:false};m.set(k,v);return {modified:true}}}
@@ -37,8 +37,8 @@ function api(fn,body,cookie='',query=null){
  return handler(fn)({httpMethod:query?'GET':'POST',queryStringParameters:query,headers:{host,origin,cookie,'content-type':'application/json'},body:JSON.stringify(body)})
 }
 for(const product of ['PPS','DP-001'])test(product+' • isolated checkout, delivery and negative cases',async()=>{
- const input={product,language:'ru',immediate:true,previewCode:pin}
- for(const change of [{immediate:false},{product:'invalid'},{previewCode:'invalid'}])assert((await api('checkout',{...input,...change})).statusCode>=400)
+ const input={product,language:'ru',immediate:true}
+ for(const change of [{immediate:false},{product:'invalid'}])assert((await api('checkout',{...input,...change})).statusCode>=400)
  const c=await api('checkout',input)
  assert.equal(c.statusCode,200)
  const cookie=c.headers['Set-Cookie'],id=JSON.parse(c.body).url.split('/').pop(),s=sessions[id]
@@ -60,8 +60,15 @@ for(const product of ['PPS','DP-001'])test(product+' • isolated checkout, deli
   const pdf=await get();assert.equal(pdf.statusCode,200);assert.equal(Buffer.from(pdf.body,'base64').length,105222);return
  }
  for(const [asset,f] of Object.entries(products.PPS.files)){
+  const sample=await get({asset,part:'0'})
+  assert.equal(sample.statusCode,200)
+  assert(Buffer.from(sample.body,'base64').length<2000)
+  assert.equal((await F.asset({live:true},'PPS',f)).length,files[f.file].length)
+  const original=F.asset
+  F.asset=(c,code,f)=>original({...c,live:true},code,f)
   const parts=[]
   for(let i=0;i<3;i++){const r=await get({asset,part:String(i)});assert.equal(r.statusCode,200);assert(r.body.length<4200000);parts.push(Buffer.from(r.body,'base64'))}
+  F.asset=original
   assert.deepEqual(Buffer.concat(parts),files[f.file])
   assert.equal((await get({asset,part:'3'})).statusCode,416)
  }

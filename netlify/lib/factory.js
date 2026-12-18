@@ -59,3 +59,8 @@ async function file(db,f,live){
  return buf
 }
 module.exports={product,digest,random,cookie,headers,json,fail,context,store,stripe,matches,allowed,order,file}
+
+module.exports.asset=async(c,code,f)=>{
+ if(!c.live&&code==='PPS')return require('./preview')(f)
+ return file(await module.exports.store(c),f,c.live)
+}

@@ -44,11 +44,11 @@ function prefs(){
 function legal(){return T('Digital content for personal business use. Both editions, online HTML and downloadable PDF. One payment of €15. Delivery after confirmation. Statutory remedies for faulty content remain available.','Цифровые материалы для собственного использования. Обе версии онлайн и в PDF за €15 разово. Выдача после подтверждения оплаты. Законные права в случае недостатков контента сохраняются.')+'<br>SIA Ecomile · 44103125688 · Kalnciema iela 123B, Rīga, LV-1046, Latvia · <a href="mailto:hello@ecomile.pro">hello@ecomile.pro</a> · <a href="/privacy/" target="_blank" rel="noopener">Privacy</a>'}
 const problem=()=>T('Unavailable. Please try again or contact hello@ecomile.pro.','Сервис недоступен. Повторите попытку или напишите на hello@ecomile.pro.')
 function checkout(){
- modal(T('Order summary','Ваш заказ'),`<form id="pay" class="modal form"><h3>Permanent Presence System · €15</h3><small>${legal()}</small>${live?'':'<label>Preview access<input type="password" id="pin" required autocomplete="off"></label>'}<label class="consent"><input type="checkbox" required>${T('I accept the terms, request immediate delivery and acknowledge that my right of withdrawal ends when supply starts.','Принимаю условия, прошу немедленно предоставить материалы и подтверждаю утрату права на отказ с началом предоставления контента.')}</label><button class="cta">${live?'Stripe · €15':'Stripe TEST · €15'}</button><div role="status"></div></form>`)
+ modal(T('Order summary','Ваш заказ'),`<form id="pay" class="modal form"><h3>Permanent Presence System · €15</h3><small>${legal()}</small>${live?'':T('Test mode · sample files only','Тестовый режим · только образцы файлов')}<label class="consent"><input type="checkbox" required>${T('I accept the terms, request immediate delivery and acknowledge that my right of withdrawal ends when supply starts.','Принимаю условия, прошу немедленно предоставить материалы и подтверждаю утрату права на отказ с началом предоставления контента.')}</label><button class="cta">${live?'Stripe · €15':'Stripe TEST · €15'}</button><div role="status"></div></form>`)
  $('#pay').onsubmit=async e=>{
   e.preventDefault();const f=e.target,b=f.querySelector('button');b.disabled=true
   try{
-   const r=await request({product:'PPS',previewCode:f.querySelector('#pin')?.value,immediate:f.querySelector('[type=checkbox]').checked},'checkout')
+   const r=await request({product:'PPS',immediate:f.querySelector('[type=checkbox]').checked},'checkout')
    if(new URL(r.url).origin!=='https://checkout.stripe.com')throw Error()
    track('InitiateCheckout');location.assign(r.url)
   }catch{f.lastElementChild.textContent=problem();b.disabled=false}
