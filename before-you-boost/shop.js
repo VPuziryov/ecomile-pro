@@ -5,7 +5,7 @@
   const preference = 'dp001_meta';
   const read = key => { try { return localStorage.getItem(key); } catch { return null; } };
   const save = (key, value) => { try { localStorage.setItem(key, value); } catch {} };
-  const allowed = () => live && read(preference) === 'yes' && !navigator.globalPrivacyControl;
+  const allowed = () => live && read(preference) !== 'no' && !navigator.globalPrivacyControl;
   window.ecomileFactoryTrackingAllowed = allowed;
   let pixelReady;
   function loadPixel() {
@@ -87,7 +87,7 @@
     }
     get('tracking').hidden = false;
     const label = () => {
-      get('tracking').classList.toggle('prompt', !read(preference) && !navigator.globalPrivacyControl);
+      get('tracking').classList.toggle('prompt', false);
       get('choice').textContent = allowed() ? 'Allowed' : 'Off';
     };
     get('yes').onclick = () => {
@@ -142,7 +142,7 @@
         body:JSON.stringify({product:'DP-001',immediate:checks[0].checked}),signal:AbortSignal.timeout(20000)});
       const j = await r.json();
       if (!r.ok || new URL(j.url).origin !== 'https://checkout.stripe.com') throw Error();
-      await Promise.race([track('InitiateCheckout'),new Promise(resolve=>setTimeout(resolve,300))]);
+      track('InitiateCheckout');
       location.assign(j.url);
     } catch {
       busy=false;
