@@ -11,14 +11,14 @@ const allowed=(p,c)=>p&&(!c.live||!p.release||process.env[p.release]==='true')
 function context(e){
  const env=process.env, host=(e.headers.host||'').toLowerCase(), origin='https://'+host
  const live=host==='ecomile.pro'&&(!env.CONTEXT||env.CONTEXT==='production')
- const preview=/^deploy-preview-\d+--ecomile-pro\.netlify\.app$/.test(host)&&env.CONTEXT==='deploy-preview'&&origin===env.DEPLOY_PRIME_URL
+ const preview=host==='deploy-preview-8--ecomile-pro.netlify.app'&&(!env.CONTEXT||env.CONTEXT==='deploy-preview')
  const legacy=host==='dp-001-landing--ecomile-pro.netlify.app'&&env.FACTORY_TEST_ORIGIN===origin
  if(!live&&!preview&&!legacy)return null
  const key=live?env.FACTORY_STRIPE_LIVE_KEY:env.FACTORY_STRIPE_TEST_KEY
  const valid=(live?/^(sk|rk)_live_/:/^(sk|rk)_test_/).test(key||'')
  const enabled=valid&&(live?env.FACTORY_LIVE_ENABLED:env.FACTORY_TEST_ENABLED)==='true'
  const token=(e.headers.cookie||'').match(/(?:^|;\s*)factory_delivery=([a-f0-9]{64})(?:;|$)/)?.[1]
- return {e,live,origin,key,valid,enabled,token,scope:live?'live':'test'}
+ return {e,live,preview,origin,key,valid,enabled,token,scope:live?'live':'test'}
 }
 async function store(c,kind='digital-products'){
  const {connectLambda,getStore}=await import('@netlify/blobs')
@@ -42,7 +42,7 @@ async function order(c,id,requireToken=true){
  if(!allowed(p,c))return null
  const email=(s.customer_details?.email||s.customer_email||'').trim().toLowerCase()
  if(requireToken&&s.metadata.delivery_hash!==digest(c.token)){
-  const db=await store(c,'factory-access')
+  const db=await module.exports.store(c,'factory-access')
   const grant=JSON.parse(await db.get('grant/'+digest(c.token))||'null')
   if(!grant||grant.id!==id||grant.exp<=Date.now())return null
  }
