@@ -138,3 +138,13 @@
 /mysite/dive-instructor/demo/ /vn/mysite/dive-instructor/demo/ 302! Language=vi
 /mysite/dive-instructor/demo/ /ru/mysite/dive-instructor/demo/ 302! Language=ru,uk,be,kk,uz,az,hy,ka
 /mysite/dive-instructor/demo/ /en/mysite/dive-instructor/demo/ 302!
+
+# MY SITE Personal Portfolio language-aware entry points
+/mysite/portfolio /vn/mysite/portfolio/ 302! Language=vi
+/mysite/portfolio /lv/mysite/portfolio/ 302! Language=lv
+/mysite/portfolio /ru/mysite/portfolio/ 302! Language=ru,uk,be,kk,uz,az,hy,ka
+/mysite/portfolio /en/mysite/portfolio/ 302!
+/mysite/portfolio/ /vn/mysite/portfolio/ 302! Language=vi
+/mysite/portfolio/ /lv/mysite/portfolio/ 302! Language=lv
+/mysite/portfolio/ /ru/mysite/portfolio/ 302! Language=ru,uk,be,kk,uz,az,hy,ka
+/mysite/portfolio/ /en/mysite/portfolio/ 302!
