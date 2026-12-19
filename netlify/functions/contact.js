@@ -209,3 +209,5 @@ if (!telegramToken || !telegramChatId) {
   }
 
 };
+
+// Preview rebuild after Telegram environment configuration.
