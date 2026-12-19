@@ -118,9 +118,11 @@
 
 
 # MY SITE
+/mysite /lv/mysite/ 302! Language=lv
 /mysite    /vn/mysite/   302!   Language=vi
 /mysite    /ru/mysite/   302!   Language=ru,uk,be,kk,uz,az,hy,ka
 /mysite    /en/mysite/   302!
+/mysite/ /lv/mysite/ 302! Language=lv
 /mysite/   /vn/mysite/   302!   Language=vi
 /mysite/   /ru/mysite/   302!   Language=ru,uk,be,kk,uz,az,hy,ka
 /mysite/   /en/mysite/   302!
