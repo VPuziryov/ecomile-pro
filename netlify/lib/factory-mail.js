@@ -23,7 +23,7 @@ async function send(c,o){
  try{
   const r=await fetch('https://api.brevo.com/v3/smtp/email',{
    method:'POST',headers:{'api-key':key,'Content-Type':'application/json'},
-   body:JSON.stringify({sender:{email:'hello@ecomile.pro',name:'DiveAds'},to:[{email:o.email}],
+   body:JSON.stringify({sender:{email:'vitaly@puziryov.com',name:'DiveAds'},replyTo:{email:'hello@ecomile.pro',name:'DiveAds'},to:[{email:o.email}],
     subject:(test?'[TEST] ':'')+(ru?'Ваше руководство PPS':'Your PPS guide'),
     textContent:(ru?'Спасибо за покупку! Сохраните ссылку для чтения и скачивания обеих версий PPS.\n\n':'Thank you for your purchase! Save this link to read and download both editions of PPS.\n\n')+url+'\n\n'+(ru?'Вопросы: ':'Questions: ')+'hello@ecomile.pro',
     tags:['pps-transactional']}),
