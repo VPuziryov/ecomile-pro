@@ -124,3 +124,17 @@
 /mysite/   /vn/mysite/   302!   Language=vi
 /mysite/   /ru/mysite/   302!   Language=ru,uk,be,kk,uz,az,hy,ka
 /mysite/   /en/mysite/   302!
+
+# MY SITE Dive Instructor language-aware entry points
+/mysite/dive-instructor /vn/mysite/dive-instructor/ 302! Language=vi
+/mysite/dive-instructor /ru/mysite/dive-instructor/ 302! Language=ru,uk,be,kk,uz,az,hy,ka
+/mysite/dive-instructor /en/mysite/dive-instructor/ 302!
+/mysite/dive-instructor/ /vn/mysite/dive-instructor/ 302! Language=vi
+/mysite/dive-instructor/ /ru/mysite/dive-instructor/ 302! Language=ru,uk,be,kk,uz,az,hy,ka
+/mysite/dive-instructor/ /en/mysite/dive-instructor/ 302!
+/mysite/dive-instructor/demo /vn/mysite/dive-instructor/demo/ 302! Language=vi
+/mysite/dive-instructor/demo /ru/mysite/dive-instructor/demo/ 302! Language=ru,uk,be,kk,uz,az,hy,ka
+/mysite/dive-instructor/demo /en/mysite/dive-instructor/demo/ 302!
+/mysite/dive-instructor/demo/ /vn/mysite/dive-instructor/demo/ 302! Language=vi
+/mysite/dive-instructor/demo/ /ru/mysite/dive-instructor/demo/ 302! Language=ru,uk,be,kk,uz,az,hy,ka
+/mysite/dive-instructor/demo/ /en/mysite/dive-instructor/demo/ 302!
