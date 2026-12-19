@@ -104,7 +104,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 /* v2 copy layout: retain original palette, typeface and interactive elements */
 .highlight{color:#007771}.dark .highlight{color:var(--a)}.price{display:block;color:var(--a);font-size:clamp(34px,4vw,48px);line-height:1.15;letter-spacing:-.04em}.finalactions{margin-top:24px}.hero .intro{margin-bottom:12px}.hero .fine{margin-top:14px}.keyline{font-size:clamp(18px,2vw,24px);font-weight:700;line-height:1.4;margin-top:24px}.timeline{margin:28px 0;color:#007771;font-size:13px}.timebar{height:5px;margin:12px 0 8px;background:linear-gradient(to right,#0891a5 0 70%,#c6dadd 70%);border-radius:8px}.timepoints{display:flex;justify-content:space-between;gap:4px;color:#466275;font-size:12px}.latebar{height:3px;margin:12px 0 4px auto;width:30%;background:#c78a27;border-radius:4px}.timeline small{display:block;text-align:right;color:#8a5a18}.flowdiagram{max-width:640px;margin:32px auto;text-align:center}.flowbox{border:1px solid #90c9ca;border-radius:9px;padding:12px 16px;background:#fff}.flowmain{background:#d7eeed}.flowarrow{color:#007771;font-weight:bold;font-size:22px;line-height:1.3}.flowpair{display:grid;grid-template-columns:1fr 1fr;gap:12px}.finalstats div:first-child{grid-column:1/-1}.finalstats small{display:block;margin-top:5px}.finalinside{margin-top:32px;align-items:start}.chapter{border-bottom:1px solid #cddfe1;padding:16px 0}.chapter:first-child{padding-top:0}.chapter h3{font-size:18px}.chapter p{margin-top:6px}.finalinside .sample{margin-top:18px}.finalauthor{margin:30px 0}.finalauthor .years div{max-width:210px}.finalauthor .years b{font-size:clamp(27px,3vw,40px)}.features{list-style:none;padding:0;margin:20px 0;color:#c3d7e2}.features li{padding:5px 0 5px 24px;position:relative}.features li:before{content:'✓';position:absolute;left:0;color:var(--a)}.finalpurchase{max-width:280px}.finalpurchase .cta{margin-top:16px}.finalpurchase p{margin-top:10px}.service strong{color:#09273b}.service .keyline{color:#007771}.finalinside .tabs button{padding:11px 0}.finalinside .sample{height:460px}
 @media(max-width:780px){.finalpurchase{max-width:none;width:100%}.finalinside .sample{height:390px}.finalauthor{gap:20px}.finalauthor .years{gap:15px}.finalauthor .years div{min-width:0}.finalactions{gap:12px}.flowbox{padding:10px;font-size:14px}.timepoints{font-size:11px}}
-</style></head><body><script src="/pps/access.js"></script><header></header><main></main><footer></footer><dialog></dialog>
+</style></head><body><script src="/pps/access.js?v=meta2"></script><header></header><main></main><footer></footer><dialog></dialog>
 <script>
 const pics={"EN": ["/pps/EN0.jpg", "/pps/EN1.jpg", "/pps/EN2.jpg", "/pps/EN3.jpg", "/pps/EN4.jpg", "/pps/EN5.jpg"], "RU": ["/pps/RU0.jpg", "/pps/RU1.jpg", "/pps/RU2.jpg", "/pps/RU3.jpg", "/pps/RU4.jpg", "/pps/RU5.jpg"]}
 </script><script>
@@ -155,12 +155,11 @@ function switchTo(l){
  if(verified){history.replaceState({order:sid},'',path);lang=l;render()}
  else location.assign(path+location.hash)
 }
-window.onhashchange=()=>{if(verified&&location.hash==='#home'){verified=false;sid=null;history.replaceState({},'',location.pathname);render();scrollTo(0,0)}menu(false)}
+window.onhashchange=()=>{if(verified&&location.hash==='#home'){verified=false;sid=null;history.replaceState({},'',location.pathname);render();analytics();scrollTo(0,0)}menu(false)}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')menu(false)})
 dialog.onclick=e=>{if(e.target===dialog)dialog.close()}
 dialog.onclose=()=>{if(!dialog.open)dialog.replaceChildren()}
 render()
 if(sid)access()
 else analytics()
-if(live&&!navigator.globalPrivacyControl){try{if(!localStorage.getItem('pps_meta'))prefs()}catch{}}
 </script></body></html>

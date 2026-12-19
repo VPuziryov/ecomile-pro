@@ -1,28 +1,43 @@
 const api='/.netlify/functions/factory-',live=location.origin==='https://ecomile.pro'
 let sid=new URLSearchParams(location.search).get('session_id')||history.state?.order
 if(sid)history.replaceState({order:sid},'',location.pathname)
-let verified=false,seen=false,timer,ready=false
-function state(){try{return live&&localStorage.getItem('pps_meta')==='yes'&&!navigator.globalPrivacyControl}catch{return false}}
+let verified=false,seen=false,timer,purchaseBusy=false,purchaseDone=false
+const sent=new Set()
+function state(){try{return live&&localStorage.getItem('pps_meta')!=='no'&&!navigator.globalPrivacyControl}catch{return false}}
 window.ecomileFactoryTrackingAllowed=state
 let pixelReady
 function loadPixel(){
  if(!state())return Promise.resolve(false)
- if(!pixelReady)pixelReady=new Promise(resolve=>{
-  const script=document.createElement('script')
-  script.src='/assets/js/pixel.js?v=factory2'
-  script.onload=()=>resolve(typeof window.ecomileFactoryTrack==='function')
-  script.onerror=()=>{pixelReady=undefined;resolve(false)}
-  document.head.append(script)
- })
+ if(typeof window.ecomileFactoryTrack==='function')return Promise.resolve(true)
+ if(!pixelReady){
+  const pending=new Promise(resolve=>{
+   const script=document.createElement('script')
+   script.src='/assets/js/pixel.js?v=factory2'
+   let timeout
+   const finish=ok=>{clearTimeout(timeout);if(!ok)script.remove();resolve(ok)}
+   script.onload=()=>finish(typeof window.ecomileFactoryTrack==='function')
+   script.onerror=()=>finish(false)
+   timeout=setTimeout(()=>finish(false),1500)
+   document.head.append(script)
+  })
+  pixelReady=pending
+  pending.then(ok=>{if(!ok&&pixelReady===pending)pixelReady=undefined},()=>{if(pixelReady===pending)pixelReady=undefined})
+ }
  return pixelReady
 }
 async function track(event,id){
- if(!state())return
+ if(!state())return false
  try{
-  if(!await loadPixel()||!state())return
+  if(!await loadPixel())return false
+  if(!state())return false
   const eventID=id||crypto.randomUUID(),params={value:15,currency:'EUR',content_ids:['PPS'],content_type:'product'}
-  window.ecomileFactoryTrack(event,params,eventID)
- }catch{}
+  return window.ecomileFactoryTrack(event,params,eventID)
+ }catch{return false}
+}
+async function once(event){
+ if(sent.has(event))return
+ sent.add(event)
+ if(!await track(event))sent.delete(event)
 }
 async function request(data,route='access'){
  const r=await fetch(api+route,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:sid,language:lang.toLowerCase(),...data}),cache:'no-store',signal:AbortSignal.timeout(24000)})
@@ -30,17 +45,29 @@ async function request(data,route='access'){
  return r.json()
 }
 async function analytics(){
- clearTimeout(timer)
- if(!state())return
- if(!ready){ready=true;track('PageView')}
- if(verified){
-  try{const r=await request({action:'purchase',accept:true});if(r.event&&state())track('Purchase',r.event)}catch{}
- }else if(!seen&&!sid){timer=setTimeout(()=>{if(state()){seen=true;track('ViewContent');track('ViewContent_pps_7s')}},7000)}
+ if(!state()){clearTimeout(timer);timer=undefined;return}
+ const page=once('PageView')
+ if(!sid){
+  const view=once('ViewContent')
+  if(!seen&&!timer)timer=setTimeout(()=>{
+   timer=undefined
+   if(state()&&!sid){seen=true;once('ViewContent_pps_7s')}
+  },7000)
+  await Promise.all([page,view])
+ }else if(verified&&!purchaseBusy&&!purchaseDone){
+  purchaseBusy=true
+  try{
+   if(await loadPixel()&&state()){
+    const r=await request({action:'purchase',accept:true})
+    if(r.event===null)purchaseDone=true
+    else if(/^[a-f0-9]{64}$/.test(r.event||''))purchaseDone=await track('Purchase',r.event)
+   }
+  }catch{}finally{purchaseBusy=false}
+ }
 }
 function choice(ok){
  try{localStorage.setItem('pps_meta',ok?'yes':'no')}catch{}
  if(window.fbq)window.fbq('consent',ok&&state()?'grant':'revoke')
- if(!ok)ready=false
  $('#prefs')?.remove();analytics()
 }
 function prefs(){
@@ -56,7 +83,10 @@ function checkout(){
   try{
    const r=await request({product:'PPS',immediate:f.querySelector('[type=checkbox]').checked},'checkout')
    if(new URL(r.url).origin!=='https://checkout.stripe.com')throw Error()
-   await track('InitiateCheckout');location.assign(r.url)
+   // Analytics must not hold up Stripe, including when a blocker stalls the script.
+   let deadline
+   try{await Promise.race([track('InitiateCheckout'),new Promise(resolve=>{deadline=setTimeout(resolve,250)})])}finally{clearTimeout(deadline)}
+   location.assign(r.url)
   }catch{f.lastElementChild.textContent=problem();b.disabled=false}
  }
 }

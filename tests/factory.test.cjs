@@ -109,24 +109,113 @@ test('webhook signature, product matching and replay-safe Telegram delivery (no 
   assert.deepEqual(sent,['DP-001','PPS'])
  }finally{notify.notify=orig;process.env=env}
 })
-test('browser events respect GPC, consent, revocation and 7000ms threshold',async()=>{
- const vm=require('node:vm')
- const events=[],timers=new Map(),storage=new Map()
- const ctx={window:{fbq:(...args)=>events.push(args)},location:new URL('https://ecomile.pro/en/pps/'),history:{},URLSearchParams,crypto,
- navigator:{globalPrivacyControl:true},localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},$:()=>null,
- clearTimeout:k=>timers.delete(k),setTimeout:(fn,delay)=>{timers.set(delay,fn);return delay}}
- vm.runInNewContext(fs.readFileSync(__dirname+'/../pps/access.js','utf8'),ctx)
- await ctx.analytics();assert.equal(events.length,0)
- ctx.choice(true);assert(!timers.size)
- ctx.navigator.globalPrivacyControl=false;ctx.choice(true)
- assert(timers.has(7000));assert(!events.some(a=>a[1]==='ViewContent'))
- ctx.choice(false);assert(!timers.size)
- ctx.choice(true);timers.get(7000)();await ctx.analytics()
- assert.equal(events.filter(a=>a[1]==='ViewContent').length,1)
- ctx.track('InitiateCheckout');assert.equal(events.at(-1)[1],'InitiateCheckout')
- let first=true
- ctx.request=async()=>({event:first?(first=false,'uid'):null})
- vm.runInNewContext('verified=true',ctx)
- await ctx.analytics();await ctx.analytics()
- assert.equal(events.filter(a=>a[1]==='Purchase').length,1)
+const vm=require('node:vm')
+const shared=fs.readFileSync(__dirname+'/../assets/js/pixel.js','utf8')
+const access=fs.readFileSync(__dirname+'/../pps/access.js','utf8')
+function browser({url='https://ecomile.pro/en/pps/',gpc=false,preference,blocked=false}={}){
+ const events=[],timers=new Map(),storage=new Map(),scripts=[],redirects=[]
+ if(preference)storage.set('pps_meta',preference)
+ let seq=0
+ const ctx={location:new URL(url),history:{replaceState(){}},URLSearchParams,URL,crypto,lang:'EN',
+ navigator:{globalPrivacyControl:gpc},localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v)},$:()=>null,
+ clearTimeout:k=>timers.delete(k),setTimeout:(fn,delay)=>{const id=++seq;timers.set(id,{fn,delay});return id},
+ document:{body:{dataset:{}},createElement:()=>({remove(){}}),head:{append(script){
+  scripts.push(script.src);if(blocked)return
+  vm.runInContext(shared,ctx);script.onload()
+ }},getElementsByTagName:()=>[{parentNode:{insertBefore(script){scripts.push(script.src)}}}]}}
+ ctx.window=ctx;ctx.location.assign=url=>redirects.push(url)
+ vm.createContext(ctx);vm.runInContext(access,ctx)
+ const getEvents=()=>Array.from(ctx.fbq?.queue||[],x=>Array.from(x)).filter(x=>x[0]==='track'||x[0]==='trackCustom')
+ const fire=delay=>{for(const [id,t] of timers)if(t.delay===delay){timers.delete(id);t.fn()}}
+ return {ctx,events:getEvents,timers,storage,scripts,fire,redirects}
+}
+test('PPS defaults to shared Pixel, immediate PageView/ViewContent, one custom dwell event',async()=>{
+ const b=browser(),c=b.ctx
+ await c.analytics();await c.analytics()
+ assert.deepEqual(b.events().map(a=>a.slice(0,2)),[['track','PageView'],['track','ViewContent']])
+ assert.equal(b.scripts.filter(x=>x.includes('/assets/js/pixel.js')).length,1)
+ assert.equal(b.scripts.filter(x=>x.includes('fbevents.js')).length,1)
+ assert.equal(Array.from(c.fbq.queue).filter(a=>a[0]==='init').length,1)
+ assert.equal(Array.from(c.fbq.queue).find(a=>a[0]==='init')[1],'1403441134581587')
+ assert.equal([...b.timers.values()].filter(x=>x.delay===7000).length,1)
+ b.fire(7000);await c.analytics();b.fire(7000)
+ assert.deepEqual(b.events().map(a=>a.slice(0,2)),[['track','PageView'],['track','ViewContent'],['trackCustom','ViewContent_pps_7s']])
+ await c.track('InitiateCheckout')
+ for(const e of b.events()){assert.equal(e[2].value,15);assert.equal(e[2].currency,'EUR');assert.equal(e[2].content_ids[0],'PPS');assert(e[3].eventID)}
+ assert.equal(c.dataLayer.length,4)
+ assert.equal(b.events().at(-1)[1],'InitiateCheckout')
+})
+test('PPS preview, stored refusal and GPC never initialize Pixel; revocation cancels dwell',async()=>{
+ for(const args of [{url:origin+'/ru/pps/'},{gpc:true},{preference:'no'}]){
+  const b=browser(args);await b.ctx.analytics();await b.ctx.track('InitiateCheckout')
+  assert.equal(b.scripts.length,0);assert.equal(b.timers.size,0)
+ }
+ const b=browser();await b.ctx.analytics();b.ctx.choice(false);b.fire(7000)
+ assert.equal(b.events().length,2);assert.equal(b.timers.size,0)
+ assert.equal(await b.ctx.track('Purchase','id'),false)
+ b.ctx.choice(true);await b.ctx.analytics();b.fire(7000);await new Promise(resolve=>setImmediate(resolve))
+ assert.equal(b.events().filter(x=>x[1]==='PageView').length,1)
+ assert.equal(b.events().filter(x=>x[1]==='ViewContent_pps_7s').length,1)
+})
+test('PPS Purchase only after verified paid order, no duplicate; stable event and parameters',async()=>{
+ const b=browser({url:'https://ecomile.pro/ru/pps/?session_id=cs_live_test'}),c=b.ctx
+ let requests=0;const event='a'.repeat(64)
+ c.request=async data=>{assert.equal(data.action,'purchase');requests++;return {event}}
+ await c.analytics();assert.equal(requests,0)
+ vm.runInContext('verified=true',c)
+ await Promise.all([c.analytics(),c.analytics()]);await c.analytics()
+ assert.equal(requests,1)
+ const p=b.events().filter(x=>x[1]==='Purchase');assert.equal(p.length,1);assert.equal(p[0][3].eventID,event)
+ assert.equal(p[0][2].currency,'EUR');assert.equal(p[0][2].value,15);assert.equal(b.events().filter(x=>x[1]==='ViewContent').length,0)
+})
+test('PPS checkout redirects even if Pixel never loads',async()=>{
+ const b=browser({blocked:true}),c=b.ctx
+ const button={},form={querySelector:s=>s==='button'?button:{checked:true},lastElementChild:{}}
+ c.$=()=>form;c.modal=()=>{};c.T=(en)=>en
+ c.request=async()=>({url:'https://checkout.stripe.com/test'})
+ c.checkout()
+ const result=form.onsubmit({preventDefault(){},target:form})
+ await new Promise(resolve=>setImmediate(resolve))
+ assert([...b.timers.values()].some(t=>t.delay===250))
+ b.fire(250);await result
+ assert.deepEqual(b.redirects,['https://checkout.stripe.com/test'])
+ b.fire(1500)
+})
+test('shared Ecomile factory routes DP-001 standard and custom events; regular Ecomile remains unchanged',()=>{
+ for(const factory of [true,false]){
+  const c={document:{body:{dataset:{page:'ecomile-home'}},createElement:()=>({}),getElementsByTagName:()=>[{parentNode:{insertBefore(){}}}],addEventListener(){}},setTimeout:fn=>{c.dwell=fn}}
+  c.window=c;if(factory)c.ecomileFactoryTrackingAllowed=()=>true
+  vm.runInNewContext(shared,c)
+  if(factory){c.ecomileFactoryTrack('ViewContent_dp001_7s',{currency:'GBP'},'dp');c.ecomileFactoryTrack('Purchase',{currency:'GBP'},'dp2')}
+  else c.dwell()
+  const q=Array.from(c.fbq.queue,x=>Array.from(x))
+  assert(q.some(x=>x[0]==='trackCustom'&&x[1]===(factory?'ViewContent_dp001_7s':'ViewContent_Ecomile_Home_7s')))
+  assert(q.some(x=>x[0]==='track'&&x[1]===(factory?'Purchase':'PageView')))
+ }
+})
+
+test('PPS server Purchase marker is live-only and atomic for a verified order',async()=>{
+ const original={context:F.context,order:F.order,store:F.store},marks=new Map()
+ const sid='cs_live_test',event='b'.repeat(64)
+ try{
+  F.context=()=>({valid:true,live:true,origin:'https://ecomile.pro'})
+  F.order=async(_,id)=>id===sid?{code:'PPS',event_id:event}:null
+  F.store=async()=>({set:async(k,v,o)=>{assert(o.onlyIfNew);if(marks.has(k))return {modified:false};marks.set(k,v);return {modified:true}}})
+  const call=(id=sid,accept=true)=>handler('access')({httpMethod:'POST',headers:{origin:'https://ecomile.pro','content-type':'application/json'},body:JSON.stringify({id,action:'purchase',accept})})
+  assert.equal((await call('invalid')).statusCode,403);assert.equal((await call(sid,false)).statusCode,403)
+  const results=await Promise.all([call(),call()])
+  assert.equal(results.filter(r=>JSON.parse(r.body).event===event).length,1)
+  assert.equal(results.filter(r=>JSON.parse(r.body).event===null).length,1)
+ }finally{Object.assign(F,original)}
+})
+test('actual DP-001 shop still sends immediate events and its original custom event',async()=>{
+ const timers=[],nodes={},c={URL,URLSearchParams,crypto,location:new URL('https://ecomile.pro/before-you-boost/'),navigator:{},localStorage:{getItem:()=>null,setItem(){}},
+  setTimeout:(fn,delay)=>{timers.push({fn,delay});return timers.length},clearTimeout(){},addEventListener(){},fetch:async()=>({json:async()=>({enabled:true,live:true})}),
+  document:{getElementById:id=>id==='download'?null:nodes[id]??=( {classList:{toggle(){}}}),querySelectorAll:()=>[],body:{dataset:{}},createElement:()=>({}),getElementsByTagName:()=>[{parentNode:{insertBefore(){}}}],head:{append(s){vm.runInContext(shared,c);s.onload()}}}}
+ c.window=c;vm.createContext(c);vm.runInContext(fs.readFileSync(__dirname+'/../before-you-boost/shop.js','utf8'),c)
+ await new Promise(resolve=>setImmediate(resolve))
+ const q=()=>Array.from(c.fbq.queue,x=>Array.from(x)).filter(x=>x[0]==='track'||x[0]==='trackCustom')
+ assert.deepEqual(q().map(x=>x[1]),['PageView','ViewContent'])
+ timers.find(t=>t.delay===7000).fn();await new Promise(resolve=>setImmediate(resolve))
+ const last=q().at(-1);assert.equal(last[0],'trackCustom');assert.equal(last[1],'ViewContent_dp001_7s');assert.equal(last[2].currency,'GBP');assert.equal(last[2].value,19.90)
 })
