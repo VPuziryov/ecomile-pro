@@ -1,5 +1,6 @@
 (() => {
-function trackingAllowed(){return document.body.dataset.page !== "mysite-home" || (typeof window.ecomileTrackingAllowed === "function" && window.ecomileTrackingAllowed());}
+const factory = typeof window.ecomileFactoryTrackingAllowed === "function";
+function trackingAllowed(){if(factory) return window.ecomileFactoryTrackingAllowed();return document.body.dataset.page !== "mysite-home" || (typeof window.ecomileTrackingAllowed === "function" && window.ecomileTrackingAllowed());}
 if(!trackingAllowed()) return;
 // ======================================================
 // ECOMILE Pixel v2
@@ -25,7 +26,17 @@ s.parentNode.insertBefore(t,s);
 }(window,document,'script',
 'https://connect.facebook.net/en_US/fbevents.js');
 
+if(factory) fbq('set','autoConfig',false,'1403441134581587');
 fbq('init','1403441134581587');
+if(factory){
+  window.ecomileFactoryTrack = function(name, params, eventId){
+    if(!trackingAllowed()) return false;
+    fbq(/^ViewContent_(dp001|pps)_7s$/.test(name) ? 'trackCustom' : 'track',name,params,{eventID:eventId});
+    (window.dataLayer ||= []).push({event:name,event_id:eventId,...params});
+    return true;
+  };
+  return;
+}
 fbq('track','PageView');
 
 window.pushTrackingEvent=function(eventName){
