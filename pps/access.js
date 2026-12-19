@@ -3,18 +3,25 @@ let sid=new URLSearchParams(location.search).get('session_id')||history.state?.o
 if(sid)history.replaceState({order:sid},'',location.pathname)
 let verified=false,seen=false,timer,ready=false
 function state(){try{return live&&localStorage.getItem('pps_meta')==='yes'&&!navigator.globalPrivacyControl}catch{return false}}
-function track(event,id){
+window.ecomileFactoryTrackingAllowed=state
+let pixelReady
+function loadPixel(){
+ if(!state())return Promise.resolve(false)
+ if(!pixelReady)pixelReady=new Promise(resolve=>{
+  const script=document.createElement('script')
+  script.src='/assets/js/pixel.js?v=factory2'
+  script.onload=()=>resolve(typeof window.ecomileFactoryTrack==='function')
+  script.onerror=()=>{pixelReady=undefined;resolve(false)}
+  document.head.append(script)
+ })
+ return pixelReady
+}
+async function track(event,id){
  if(!state())return
  try{
- if(!window.fbq){
-  const q=window.fbq=window._fbq=function(){q.callMethod?q.callMethod.apply(q,arguments):q.queue.push(arguments)}
-  Object.assign(q,{push:q,queue:[],loaded:true,version:'2.0'})
-  const script=document.createElement('script');script.async=true;script.src='https://connect.facebook.net/en_US/fbevents.js';document.head.append(script)
-  q('set','autoConfig',false,'1403441134581587');q('init','1403441134581587')
- }
- const eventID=id||crypto.randomUUID(),params={value:15,currency:'EUR',content_ids:['PPS'],content_type:'product'}
- window.fbq(event==='ViewContent_pps_7s'?'trackCustom':'track',event,params,{eventID})
- ;(window.dataLayer||=[]).push({event,event_id:eventID,...params})
+  if(!await loadPixel()||!state())return
+  const eventID=id||crypto.randomUUID(),params={value:15,currency:'EUR',content_ids:['PPS'],content_type:'product'}
+  window.ecomileFactoryTrack(event,params,eventID)
  }catch{}
 }
 async function request(data,route='access'){
@@ -49,7 +56,7 @@ function checkout(){
   try{
    const r=await request({product:'PPS',immediate:f.querySelector('[type=checkbox]').checked},'checkout')
    if(new URL(r.url).origin!=='https://checkout.stripe.com')throw Error()
-   track('InitiateCheckout');location.assign(r.url)
+   await track('InitiateCheckout');location.assign(r.url)
   }catch{f.lastElementChild.textContent=problem();b.disabled=false}
  }
 }
