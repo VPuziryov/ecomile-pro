@@ -1,29 +1,22 @@
-const crypto=require('node:crypto');
-const {notify}=require('../lib/factory-notify');
-const products={'DP-001':{amount:1990,currency:'gbp',file:'DP-001.pdf',name:'Before_You_Boost_EasyAds.pdf'}};
+const F=require('../lib/factory')
+const {notify}=require('../lib/factory-notify')
 exports.handler=async e=>{
- const headers={'Cache-Control':'private, no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'};
- const fail=(statusCode,body)=>({statusCode,headers,body});
- if(e.httpMethod!=='GET')return fail(405,'GET required');
- const host=(e.headers.host||'').toLowerCase();
- const live=host==='ecomile.pro';
- if(!live&&(host!=='dp-001-landing--ecomile-pro.netlify.app'||process.env.FACTORY_TEST_ORIGIN!=='https://'+host))return fail(403,'Unknown site');
- const key=live?process.env.FACTORY_STRIPE_LIVE_KEY:process.env.FACTORY_STRIPE_TEST_KEY;
- const enabled=live?process.env.FACTORY_LIVE_ENABLED==='true':process.env.FACTORY_TEST_ENABLED==='true';
- if((!live&&!enabled)||!(live?/^(sk|rk)_live_/:/^sk_test_/).test(key||''))return fail(503,'Service disabled');
- const id=e.queryStringParameters?.session_id||'';
- const token=(e.headers.cookie||'').match(/(?:^|;\s*)factory_delivery=([a-f0-9]{64})(?:;|$)/)?.[1];
- if(!(live?/^cs_live_[a-zA-Z0-9]+$/:/^cs_test_[a-zA-Z0-9]+$/).test(id)||!token)return fail(403,'Invalid delivery request');
- let verified=false;
+ if(e.httpMethod!=='GET')return F.fail(405)
+ const c=F.context(e),q=e.queryStringParameters||{}
+ let o
  try{
- const r=await fetch('https://api.stripe.com/v1/checkout/sessions/'+encodeURIComponent(id),{headers:{Authorization:'Bearer '+key}});if(!r.ok)return fail(403,'Payment not verified');
- const s=await r.json();const code=s.metadata?.factory_product;const p=Object.hasOwn(products,code)&&products[code];
- if(!p||s.livemode!==live||s.mode!=='payment'||s.status!=='complete'||s.payment_status!=='paid'||s.amount_total!==p.amount||s.currency!==p.currency||!s.payment_intent||s.metadata.delivery_hash!==crypto.createHash('sha256').update(token).digest('hex'))return fail(403,'Payment not verified');
- const pr=await fetch('https://api.stripe.com/v1/payment_intents/'+encodeURIComponent(s.payment_intent)+'?expand%5B%5D=latest_charge',{headers:{Authorization:'Bearer '+key}});if(!pr.ok)return fail(403,'Payment not verified');const pi=await pr.json();if(pi.amount_received!==p.amount||pi.currency!==p.currency||pi.livemode!==live||pi.status!=='succeeded'||!pi.latest_charge||pi.latest_charge.amount_refunded!==0||pi.latest_charge.disputed!==false)return fail(403,'Payment unavailable');
- verified=true;
- if(e.queryStringParameters?.verify==='1')return {statusCode:200,headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({paid:true,product:code,value:p.amount/100,currency:p.currency.toUpperCase(),live,event_id:crypto.createHash('sha256').update('factory-purchase:'+id).digest('hex')})};
- const {getStore,connectLambda}=await import('@netlify/blobs');connectLambda(e);const store=getStore({name:live?'ecomile-digital-products-live':'ecomile-digital-products-test'});const raw=await store.get(p.file,{type:'arrayBuffer'});const file=raw?Buffer.from(raw).toString('base64'):null;if(!file||(live&&raw.byteLength!==105222)||!Buffer.from(file,'base64').subarray(0,5).equals(Buffer.from('%PDF-'))){if(live)await notify(e,'error',id);return fail(503,'File not configured');}
- if(live)await notify(e,'pdf',id);
- return {statusCode:200,headers:{...headers,'Content-Type':'application/pdf','Content-Disposition':'attachment; filename="'+p.name+'"'},isBase64Encoded:true,body:file};
- }catch{if(live&&verified)await notify(e,'error',id);return fail(500,'Delivery unavailable')}
-};
+  o=await F.order(c,q.session_id)
+  if(!o||q.product&&o.code!==q.product)return F.fail()
+  const {code,id,p,event_id}=o
+  if(q.verify==='1')return F.json(200,{paid:true,product:code,value:p.amount/100,currency:p.currency.toUpperCase(),live:c.live,event_id})
+  const asset=q.asset||p.default
+  if(!asset||!Object.hasOwn(p.files,asset))return F.fail(400)
+  const f=p.files[asset],buf=await F.asset(c,code,f)
+  if(!buf)throw Error()
+  const chunk=3000000,count=Math.ceil(buf.length/chunk),part=Number(q.part||0)
+  if(!Number.isInteger(part)||part<0||part>=count||count>1&&q.part===undefined)return F.fail(416)
+  const pdf=f.name.endsWith('.pdf')
+  if(c.live&&part===count-1)await notify(e,pdf?'pdf':'html',id,code)
+  return {statusCode:200,headers:{...F.headers,...(code==='PPS'?{'Cache-Control':'private, no-store, no-transform'}:{}),'Content-Type':count>1||code==='PPS'&&!pdf?'application/octet-stream':pdf?'application/pdf':'text/html; charset=utf-8','Content-Disposition':'attachment; filename="'+f.name+'"','X-Parts':String(count),'X-Digest':F.digest(buf)},isBase64Encoded:true,body:buf.subarray(part*chunk,(part+1)*chunk).toString('base64')}
+ }catch{if(c?.live&&o)await notify(e,'error',o.id,o.code);return F.fail(503)}
+}

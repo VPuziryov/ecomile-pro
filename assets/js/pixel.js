@@ -31,7 +31,7 @@ fbq('init','1403441134581587');
 if(factory){
   window.ecomileFactoryTrack = function(name, params, eventId){
     if(!trackingAllowed()) return false;
-    fbq(name === 'ViewContent_dp001_7s' ? 'trackCustom' : 'track',name,params,{eventID:eventId});
+    fbq(/^ViewContent_(dp001|pps)_7s$/.test(name) ? 'trackCustom' : 'track',name,params,{eventID:eventId});
     (window.dataLayer ||= []).push({event:name,event_id:eventId,...params});
     return true;
   };

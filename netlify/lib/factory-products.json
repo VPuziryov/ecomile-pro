@@ -1,0 +1,54 @@
+{
+  "DP-001": {
+    "name": "Before You Boost — digital PDF",
+    "slug": "before-you-boost",
+    "success": "/before-you-boost/download/",
+    "amount": 1990,
+    "currency": "gbp",
+    "default": "pdf",
+    "files": {
+      "pdf": {
+        "file": "DP-001.pdf",
+        "size": 105222,
+        "name": "Before_You_Boost_EasyAds.pdf"
+      }
+    }
+  },
+  "PPS": {
+    "name": "Permanent Presence System v1.0 — EN/RU PDF & HTML",
+    "slug": "pps",
+    "amount": 1500,
+    "currency": "eur",
+    "languages": [
+      "en",
+      "ru"
+    ],
+    "release": "FACTORY_PPS_LIVE_APPROVED",
+    "files": {
+      "EN-html": {
+        "file": "PPS-v1.0-EN.html",
+        "name": "PPS-v1.0-EN.html",
+        "size": 6457787,
+        "sha": "582620e00e45b88f25375394fa725cc7aa857c4f182e74aac34b74e2c89490aa"
+      },
+      "EN-pdf": {
+        "file": "PPS-v1.0-EN.pdf",
+        "name": "PPS-v1.0-EN.pdf",
+        "size": 6834185,
+        "sha": "ee4be475c7806964ba3d6645191b723ef03a779f294d8f995b126f8dc50ec395"
+      },
+      "RU-html": {
+        "file": "PPS-v1.0-RU.html",
+        "name": "PPS-v1.0-RU.html",
+        "size": 6417873,
+        "sha": "f921b8ebb1be4a4f0b5486be45cf7b73ceabfd9058dd1cfd053b6d463acf8060"
+      },
+      "RU-pdf": {
+        "file": "PPS-v1.0-RU.pdf",
+        "name": "PPS-v1.0-RU.pdf",
+        "size": 6826988,
+        "sha": "53e5ae55aca802cbd2e8f755687c84b81c8c18e87ef246008148fc95262eecf5"
+      }
+    }
+  }
+}

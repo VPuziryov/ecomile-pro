@@ -1,36 +1,30 @@
-const crypto=require('node:crypto');
-const products={'DP-001':{name:'Before You Boost — digital PDF',amount:1990,currency:'gbp',slug:'before-you-boost'}};
+const F=require('../lib/factory')
 exports.handler=async e=>{
- const headers={'Cache-Control':'no-store','Content-Type':'application/json'};
- const fail=(statusCode,error)=>({statusCode,headers,body:JSON.stringify({error})});
-
- const host=(e.headers.host||'').toLowerCase();
- const live=host==='ecomile.pro';
- if(!live&&(host!=='dp-001-landing--ecomile-pro.netlify.app'||process.env.FACTORY_TEST_ORIGIN!=='https://'+host))return fail(403,'Unknown site');
- const key=live?process.env.FACTORY_STRIPE_LIVE_KEY:process.env.FACTORY_STRIPE_TEST_KEY;
- const enabled=live?process.env.FACTORY_LIVE_ENABLED==='true':process.env.FACTORY_TEST_ENABLED==='true';
- if(e.httpMethod==='GET')return {statusCode:200,headers,body:JSON.stringify({live,enabled:enabled&&!!key})};
- if(e.httpMethod!=='POST')return fail(405,'POST required');
- if(!enabled||!(live?/^(sk|rk)_live_/:/^sk_test_/).test(key||''))return fail(503,'Service disabled');
- const origin=live?'https://ecomile.pro':process.env.FACTORY_TEST_ORIGIN;
- if(!origin)return fail(503,'Origin missing');
- if(e.headers.origin!==origin)return fail(403,'Invalid origin');
+ const c=F.context(e)
+ if(!c)return F.fail()
+ if(e.httpMethod==='GET')return F.json(200,{live:c.live,enabled:c.enabled&&!!F.allowed(F.product(e.queryStringParameters?.product||'DP-001'),c)})
+ if(e.httpMethod!=='POST')return F.fail(405)
+ if(!c.enabled)return F.fail(503)
+ if(e.headers.origin!==c.origin)return F.fail()
  try{
- const {product,immediate}=JSON.parse(e.body||'{}');const p=Object.hasOwn(products,product)&&products[product];if(immediate!==true)return fail(400,'Confirm immediate delivery');if(!p)return fail(400,'Unknown product');
- // Never take a new payment if the live release is missing.
- if(live){
-   const {getStore,connectLambda}=await import('@netlify/blobs');
-   connectLambda(e);
-   const raw=await getStore({name:'ecomile-digital-products-live'}).get('DP-001.pdf',{type:'arrayBuffer'});
-   if(raw?.byteLength!==105222||Buffer.from(raw).subarray(0,5).toString()!=='%PDF-')return fail(503,'Delivery unavailable');
- }
- const token=(e.headers.cookie||'').match(/(?:^|;\s*)factory_delivery=([a-f0-9]{64})(?:;|$)/)?.[1]||crypto.randomBytes(32).toString('hex');
- const hash=crypto.createHash('sha256').update(token).digest('hex');
- const data=new URLSearchParams({mode:'payment','payment_method_types[0]':'card','line_items[0][price_data][currency]':p.currency,'line_items[0][price_data][unit_amount]':String(p.amount),'line_items[0][price_data][product_data][name]':p.name,'line_items[0][quantity]':'1','metadata[factory_product]':product,'metadata[delivery_hash]':hash,success_url:origin+'/before-you-boost/download/'+'?session_id={CHECKOUT_SESSION_ID}',cancel_url:origin+'/'+p.slug+'/?cancelled=1'});
- data.set('billing_address_collection','required');
- data.set('metadata[immediate_delivery]','accepted-v1');
- data.set('custom_text[submit][message]','Before You Boost — digital PDF only. You requested immediate delivery and acknowledged the loss of cancellation rights once supply starts. Support: hello@ecomile.pro');
- const r=await fetch('https://api.stripe.com/v1/checkout/sessions',{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/x-www-form-urlencoded'},body:data});const s=await r.json();if(!r.ok||!s.url||s.livemode!==live)return fail(502,'Checkout unavailable');
- return {statusCode:200,headers:{...headers,'Set-Cookie':'factory_delivery='+token+'; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=86400'},body:JSON.stringify({url:s.url})};
- }catch{return fail(500,'Checkout unavailable')}
-};
+  const {product:code,immediate,language}=JSON.parse(e.body||'{}'),p=F.product(code)
+  if(!c.live&&!c.preview&&code!=='DP-001')return F.fail()
+  if(immediate!==true||!F.allowed(p,c))return F.fail(400)
+  const lang=p.languages?.includes(language)?language:'en'
+  const path=p.languages?'/'+lang+'/'+p.slug+'/':'/'+p.slug+'/'
+  if(!(await Promise.all(Object.values(p.files).map(f=>F.asset(c,code,f)))).every(Boolean))return F.fail(503)
+  const token=c.token||F.random()
+  const data=new URLSearchParams({
+    mode:'payment','payment_method_types[0]':'card','line_items[0][price_data][currency]':p.currency,
+    'line_items[0][price_data][unit_amount]':String(p.amount),'line_items[0][price_data][product_data][name]':p.name,
+    'line_items[0][quantity]':'1','metadata[factory_product]':code,'payment_intent_data[metadata][factory_product]':code,
+    'metadata[delivery_hash]':F.digest(token),'metadata[lang]':lang,'metadata[immediate_delivery]':'accepted-v1',
+    'metadata[accepted_at]':new Date().toISOString(),billing_address_collection:'required',
+    success_url:c.origin+(p.success||path)+'?session_id={CHECKOUT_SESSION_ID}',cancel_url:c.origin+path+'?cancelled=1',
+    'custom_text[submit][message]':p.name+'. '+(lang==='ru'?'Вы запросили немедленную выдачу и подтвердили утрату права на отказ с началом предоставления контента.':'You requested immediate delivery and acknowledged the loss of cancellation rights once supply starts.')+' hello@ecomile.pro'
+  })
+  const s=await F.stripe(c,'checkout/sessions',data)
+  if(!s.url||new URL(s.url).origin!=='https://checkout.stripe.com'||s.livemode!==c.live)return F.fail(502)
+  return F.json(200,{url:s.url},{'Set-Cookie':F.cookie(token)})
+ }catch{return F.fail(503)}
+}
