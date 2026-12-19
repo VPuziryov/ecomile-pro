@@ -2,7 +2,8 @@ const crypto = require('node:crypto');
 const labels = {
   paid: 'Оплата подтверждена',
   pdf: 'PDF подготовлен к отправке браузеру',
-  error: 'Ошибка выдачи PDF после оплаты'
+  html: 'HTML подготовлен к отправке браузеру',
+  error: 'Ошибка выдачи файла после оплаты'
 };
 
 async function sendOnce(store, key, text, send = fetch) {
@@ -36,7 +37,7 @@ async function sendOnce(store, key, text, send = fetch) {
   }
 }
 
-async function notify(e, kind, id) {
+async function notify(e, kind, id, code='DP-001') {
   if (process.env.FACTORY_TELEGRAM_ENABLED !== 'true' || e.headers.host !== 'ecomile.pro') return 'disabled';
   if (!Object.hasOwn(labels,kind)) return 'invalid';
   const order = crypto.createHash('sha256').update(id).digest('hex');
@@ -44,7 +45,8 @@ async function notify(e, kind, id) {
     const {connectLambda,getStore} = await import('@netlify/blobs');
     connectLambda(e);
     const store = getStore({name:'ecomile-factory-alerts'});
-    const text = ['ECOMILE · DP-001 · Before You Boost',labels[kind],'£19.90 · '+order.slice(0,12)].join('\n');
+    const p=require('./factory').product(code);
+    const text = ['ECOMILE · '+code+' · '+p.name,labels[kind],(p.amount/100).toFixed(2)+' '+p.currency.toUpperCase()+' · '+order.slice(0,12)].join('\n');
     return await sendOnce(store,order+'/'+kind,text);
   } catch {
     console.error('[factory] Alert storage unavailable',kind,order.slice(0,12));
@@ -52,3 +54,4 @@ async function notify(e, kind, id) {
   }
 }
 module.exports = {notify,sendOnce};
+
