@@ -2,10 +2,7 @@ const F=require('../lib/factory')
 exports.handler=async e=>{
  const c=F.context(e)
  if(!c)return F.fail()
- if(e.httpMethod==='GET'){
-  const code=e.queryStringParameters?.product||'DP-001'
-  return F.json(200,{live:c.live,enabled:c.enabled&&!!F.allowed(F.product(code),c)&&!(code==='PPS'&&c.live&&!process.env.FACTORY_MAIL_KEY)})
- }
+ if(e.httpMethod==='GET')return F.json(200,{live:c.live,enabled:c.enabled&&!!F.allowed(F.product(e.queryStringParameters?.product||'DP-001'),c)})
  if(e.httpMethod!=='POST')return F.fail(405)
  if(!c.enabled)return F.fail(503)
  if(e.headers.origin!==c.origin)return F.fail()
@@ -16,12 +13,7 @@ exports.handler=async e=>{
   const lang=p.languages?.includes(language)?language:'en'
   const path=p.languages?'/'+lang+'/'+p.slug+'/':'/'+p.slug+'/'
   if(!(await Promise.all(Object.values(p.files).map(f=>F.asset(c,code,f)))).every(Boolean))return F.fail(503)
-  if(code==='PPS'&&c.live&&!process.env.FACTORY_MAIL_KEY)return F.fail(503)
-  const token=code==='PPS'?F.random():c.token||F.random()
-  if(code==='PPS'){
-   const db=await F.store(c,'factory-access')
-   await db.set('delivery/'+F.digest(token),token)
-  }
+  const token=c.token||F.random()
   const data=new URLSearchParams({
     mode:'payment','payment_method_types[0]':'card','line_items[0][price_data][currency]':p.currency,
     'line_items[0][price_data][unit_amount]':String(p.amount),'line_items[0][price_data][product_data][name]':p.name,
