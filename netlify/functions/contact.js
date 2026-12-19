@@ -188,8 +188,7 @@ if (!telegramToken || !telegramChatId) {
       headers: corsHeaders,
       body: JSON.stringify({
         success: true,
-        telegramDelivered,
-        ...(isMySite && String(event.headers?.host || event.headers?.Host || '').toLowerCase() === 'deploy-preview-10--ecomile-pro.netlify.app' ? { telegramDiagnostic: telegramDelivered ? 'delivered' : (/^(HTTP \d{3}|Telegram configuration missing)/.exec(telegramError || '')?.[0] || 'Telegram transport error') } : {})
+        telegramDelivered
       })
     };
 
@@ -209,5 +208,3 @@ if (!telegramToken || !telegramChatId) {
   }
 
 };
-
-// Preview rebuild after Telegram environment configuration.
