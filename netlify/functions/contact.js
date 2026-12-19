@@ -188,7 +188,8 @@ if (!telegramToken || !telegramChatId) {
       headers: corsHeaders,
       body: JSON.stringify({
         success: true,
-        telegramDelivered
+        telegramDelivered,
+        ...(process.env.CONTEXT === 'deploy-preview' && isMySite ? { telegramDiagnostic: telegramDelivered ? 'delivered' : String(telegramError || 'unknown').replace(/https?:\/\/\S+/g, '[redacted]').slice(0, 200) } : {})
       })
     };
 
