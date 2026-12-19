@@ -59,6 +59,7 @@
   if (choice === 'accept') loadTracking();
   if (!valid(choice)) consent.hidden = false;
   document.querySelectorAll('[data-demo]').forEach(link => link.addEventListener('click', () => track('demo')));
+  if (form) {
   form.addEventListener('input', event => {
     for (const name of ['email', 'messenger']) form.elements.namedItem(name).setCustomValidity('');
     event.target.setCustomValidity?.('');
@@ -96,7 +97,9 @@
       consent.querySelectorAll('button').forEach(item => { item.disabled = false; });
     }
   });
+  }
   const social = document.getElementById('ms-social');
+  if (!social) return;
   for (const [name, hosts] of [['facebook',['facebook.com','www.facebook.com']], ['instagram',['instagram.com','www.instagram.com']]]) {
     try {
       const url = new URL(window.MY_SITE_CONFIG?.[name]);
