@@ -18,7 +18,8 @@ function context(e){
  const valid=(live?/^(sk|rk)_live_/:/^(sk|rk)_test_/).test(key||'')
  const enabled=valid&&(live?env.FACTORY_LIVE_ENABLED:env.FACTORY_TEST_ENABLED)==='true'
  const token=(e.headers.cookie||'').match(/(?:^|;\s*)factory_delivery=([a-f0-9]{64})(?:;|$)/)?.[1]
- return {e,live,preview,origin,key,valid,enabled,token,scope:live?'live':'test'}
+ const linkToken=/^[a-f0-9]{64}$/.test(e.headers['x-pps-access']||'')?e.headers['x-pps-access']:null
+ return {e,live,preview,origin,key,valid,enabled,token,linkToken,scope:live?'live':'test'}
 }
 async function store(c,kind='digital-products'){
  const {connectLambda,getStore}=await import('@netlify/blobs')
@@ -35,20 +36,22 @@ function matches(s,live){
  return p&&s.livemode===live&&s.mode==='payment'&&s.status==='complete'&&s.payment_status==='paid'&&s.amount_total===p.amount&&s.currency===p.currency
 }
 async function order(c,id,requireToken=true){
- if(!c||!c.valid||(!c.live&&!c.enabled)||!(c.live?/^cs_live_[a-zA-Z0-9]+$/:/^cs_test_[a-zA-Z0-9]+$/).test(id)||requireToken&&!c.token)return null
+ if(!c||!c.valid||(!c.live&&!c.enabled)||!(c.live?/^cs_live_[a-zA-Z0-9]+$/:/^cs_test_[a-zA-Z0-9]+$/).test(id)||requireToken&&!c.token&&!c.linkToken)return null
  const s=await stripe(c,'checkout/sessions/'+id)
  if(s.id!==id||!matches(s,c.live)||!s.payment_intent)return null
  const code=s.metadata.factory_product,p=product(code)
  if(!allowed(p,c))return null
  const email=(s.customer_details?.email||s.customer_email||'').trim().toLowerCase()
- if(requireToken&&s.metadata.delivery_hash!==digest(c.token)){
+ const accessToken=[c.linkToken,c.token].find(t=>t&&digest(t)===s.metadata.delivery_hash)
+ if(requireToken&&code==='PPS'&&!accessToken)return null
+ if(requireToken&&code!=='PPS'&&(!c.token||s.metadata.delivery_hash!==digest(c.token))){
   const db=await module.exports.store(c,'factory-access')
-  const grant=JSON.parse(await db.get('grant/'+digest(c.token))||'null')
+  const grant=c.token?JSON.parse(await db.get('grant/'+digest(c.token))||'null'):null
   if(!grant||grant.id!==id||grant.exp<=Date.now())return null
  }
  const pi=await stripe(c,'payment_intents/'+encodeURIComponent(s.payment_intent)+'?expand%5B%5D=latest_charge')
  if(pi.id!==s.payment_intent||pi.amount_received!==p.amount||pi.currency!==p.currency||pi.livemode!==c.live||pi.status!=='succeeded'||pi.latest_charge?.amount_refunded!==0||pi.latest_charge?.disputed!==false)return null
- return {p,id,code,email,lang:s.metadata.lang==='ru'?'ru':'en',event_id:digest('factory-purchase:'+id)}
+ return {p,id,code,email,accessToken,deliveryHash:s.metadata.delivery_hash,lang:s.metadata.lang==='ru'?'ru':'en',event_id:digest('factory-purchase:'+id)}
 }
 async function file(db,f,live){
  const raw=await db.get(f.file,{type:'arrayBuffer'})

@@ -1,7 +1,11 @@
 const api='/.netlify/functions/factory-',live=location.origin==='https://ecomile.pro'
-let sid=new URLSearchParams(location.search).get('session_id')||history.state?.order
-const magic=location.hash.match(/^#restore=([a-f0-9]{64})$/)?.[1]
-if(sid||magic)history.replaceState({order:sid},'',location.pathname)
+const savedLink=location.hash.match(/^#access=(cs_(?:test|live)_[a-zA-Z0-9]+)\.([a-f0-9]{64})$/)
+const returnedSession=new URLSearchParams(location.search).get('session_id')
+let sid=savedLink?.[1]||returnedSession||history.state?.order
+let linkToken=savedLink?.[2]||(!returnedSession?history.state?.linkToken:null)||null
+// Remove bearer secrets from the address before any analytics can read it.
+if(sid)history.replaceState({order:sid,linkToken},'',location.pathname)
+function accessHeaders(){return linkToken?{'X-PPS-Access':linkToken}:{}}
 let verified=false,seen=false,timer,ready=false
 function state(){try{return live&&localStorage.getItem('pps_meta')==='yes'&&!navigator.globalPrivacyControl}catch{return false}}
 function track(event,id){
@@ -19,7 +23,7 @@ function track(event,id){
  }catch{}
 }
 async function request(data,route='access'){
- const r=await fetch(api+route,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:sid,language:lang.toLowerCase(),...data}),cache:'no-store',signal:AbortSignal.timeout(24000)})
+ const r=await fetch(api+route,{method:'POST',headers:{'Content-Type':'application/json',...accessHeaders()},body:JSON.stringify({id:sid,language:lang.toLowerCase(),...data}),cache:'no-store',signal:AbortSignal.timeout(24000)})
  if(!r.ok)throw Error('Unavailable')
  return r.json()
 }
@@ -55,23 +59,10 @@ function checkout(){
  }
 }
 function privacy(){window.open('/privacy/','_blank','noopener')}
-function restore(){
- modal(T('Restore access','Восстановить доступ'),`<form id="recover" class="modal form"><label>Email<input type="email" required></label><label>${T('Recovery code saved after checkout','Код восстановления, сохранённый после оплаты')}<input type="text" autocomplete="off"></label><button class="btn">${T('Restore access','Восстановить доступ')}</button><small>${T('Lost your code? Leave it blank to request a link or email','Потеряли код? Оставьте поле пустым для запроса ссылки или напишите на')} <a href="mailto:hello@ecomile.pro">hello@ecomile.pro</a></small><div role="status"></div></form>`)
- $('#recover').onsubmit=async e=>{
-  e.preventDefault();const f=e.target,email=f.elements[0].value,token=f.elements[1].value.trim()
-  try{if(token){await redeem(token,email);dialog.close()}
-   else{await request({action:'request',email});f.lastElementChild.textContent=T('If eligible, check your inbox or contact support.','Проверьте почту или обратитесь в поддержку.')}}
-  catch{f.lastElementChild.textContent=problem()}
- }
-}
-async function redeem(token,email){
- sid=(await request({action:'restore',token,email})).id
- history.replaceState({order:sid},'',location.pathname);await access()
-}
 function address(){return api+'download?product=PPS&session_id='+encodeURIComponent(sid)}
 async function access(){
  try{
-  const r=await fetch(address()+'&verify=1',{cache:'no-store'});const x=await r.json()
+  const r=await fetch(address()+'&verify=1',{cache:'no-store',headers:accessHeaders()});const x=await r.json()
   if(!r.ok||!x.paid||x.live!==live||x.product!=='PPS'||x.value!==15||x.currency!=='EUR')throw Error()
   verified=true;render();analytics();scrollTo(0,0)
  }catch{verified=false;render();modal('PPS','<div class="modal">'+T('Payment not verified. Do not pay again.','Оплата не подтверждена. Не оплачивайте повторно.')+' '+problem()+'<button class="btn" onclick="dialog.close();access()">'+T('Retry','Проверить снова')+'</button></div>')}
@@ -80,7 +71,7 @@ async function asset(l,type){
  if(!verified)return
  const files=[],a=l+'-'+type;let count=1,hash
  for(let i=0;i<count;i++){
-  const r=await fetch(address()+'&asset='+a+'&part='+i,{cache:'no-store'})
+  const r=await fetch(address()+'&asset='+a+'&part='+i,{cache:'no-store',headers:accessHeaders()})
   if(!r.ok)throw Error()
   count=Number(r.headers.get('X-Parts'));hash=r.headers.get('X-Digest')
   if(!(count>=1&&count<=10))throw Error()
@@ -101,13 +92,27 @@ async function signup(){
  const f=$('#signup')
  f.onsubmit=async e=>{
   e.preventDefault()
-  try{await request({action:'subscribe',accept:f.querySelector('[type=checkbox]').checked,email:f.querySelector('[type=email]').value,role:f.querySelector('select').selectedIndex});$('.status').textContent=T('Consent saved.','Согласие сохранено.')}
+  try{await request({action:'subscribe',accept:f.querySelector('[type=checkbox]').checked,role:f.querySelector('select').selectedIndex});$('.status').textContent=T('Consent saved.','Согласие сохранено.')}
   catch{$('.status').textContent=problem()}
  }
  f.insertAdjacentHTML('beforeend','<button type="button" class="textlink" id="withdraw">'+T('Withdraw consent','Отозвать согласие')+'</button>')
  $('#withdraw').onclick=async()=>{try{await request({action:'withdraw'});f.reset();$('.status').textContent=T('Consent withdrawn.','Согласие отозвано.')}catch{$('.status').textContent=problem()}}
- try{const x=await request({action:'access'})
- f.querySelector('[type=email]').value=x.email;f.querySelector('[type=email]').readOnly=true
- $('.back').insertAdjacentHTML('beforebegin','<details class="access"><summary>'+T('Save your recovery code','Сохраните код восстановления')+'</summary><code style="overflow-wrap:anywhere">'+x.recovery+'</code></details>')
- }catch{$('.status').textContent=problem()}
+ try{
+  const x=await request({action:'access'})
+  const u=new URL(x.link)
+  const match=u.hash.match(/^#access=(cs_(?:test|live)_[a-zA-Z0-9]+)\.([a-f0-9]{64})$/)
+  if(u.origin!==location.origin||!match||match[1]!==sid)throw Error()
+  linkToken=match[2]
+  history.replaceState({order:sid,linkToken},'',location.pathname)
+  const copy=$('#copy-link');if(copy)copy.hidden=false
+  const status=$('#delivery-status')
+  if(status)status.textContent=x.delivery==='sent'?T('Your access link has been emailed to you. You can copy the link for later.','Ссылка для доступа отправлена на вашу почту. Также можете скопировать ссылку и сохранить её.'):x.delivery==='test'?T('Test mode: no email sent. Copy the access link to test it in another browser.','Тестовый режим: письмо не отправлено. Скопируйте ссылку для проверки в другом браузере.'):T('Save the access link. If the email does not arrive, contact hello@ecomile.pro.','Сохраните ссылку. Если письмо не придёт, напишите на hello@ecomile.pro.')
+ }catch{const status=$('#delivery-status');if(status)status.textContent=problem()}
+}
+
+async function copyAccess(){
+ if(!verified||!sid||!linkToken)return
+ const url=location.origin+location.pathname+'#access='+sid+'.'+linkToken
+ try{await navigator.clipboard.writeText(url);$('#copy-link').textContent=T('Link copied','Ссылка скопирована')}
+ catch{window.prompt(T('Copy your access link','Скопируйте ссылку доступа'),url)}
 }

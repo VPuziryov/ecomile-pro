@@ -6,7 +6,7 @@ const host='deploy-preview-8--ecomile-pro.netlify.app',origin='https://'+host
 Object.assign(process.env,{CONTEXT:'deploy-preview',FACTORY_TEST_ENABLED:'true',FACTORY_STRIPE_TEST_KEY:'sk_test_'+F.random(),FACTORY_TELEGRAM_ENABLED:'false'})
 const stores={},db=kind=>{
  const m=stores[kind]??=new Map()
- return {get:async k=>m.get(k),set:async(k,v,o)=>{if(o?.onlyIfNew&&m.has(k))return {modified:false};m.set(k,v);return {modified:true}}}
+ return {get:async k=>m.get(k),delete:async k=>m.delete(k),set:async(k,v,o)=>{if(o?.onlyIfNew&&m.has(k))return {modified:false};m.set(k,v);return {modified:true}}}
 }
 F.store=async(c,kind='assets')=>db(kind)
 const sessions={},files={},root=process.env.LOCAL_PPS_INPUT
@@ -17,7 +17,13 @@ for(const p of Object.values(products))for(const f of Object.values(p.files)){
  files[f.file]=b;db('assets').set(f.file,b)
 }
 let refund=0,disputed=false
+const mailed=[]
 global.fetch=async (url,opt)=>{
+ if(url==='https://api.brevo.com/v3/smtp/email'){
+  assert.equal(opt.headers['api-key'],'sandbox-mail-key')
+  mailed.push(JSON.parse(opt.body))
+  return {ok:true,json:async()=>({messageId:'mock'})}
+ }
  assert(url.startsWith('https://api.stripe.com/v1/'))
  assert(opt.headers.Authorization.startsWith('Bearer sk_test_'))
  let data
@@ -26,15 +32,15 @@ global.fetch=async (url,opt)=>{
   const code=d['metadata[factory_product]']
   assert.equal(d['payment_intent_data[metadata][factory_product]'],code)
   assert(d.success_url.startsWith(origin+(code==='PPS'?'/ru/pps/':'/before-you-boost/download/')))
-  data=sessions[id]={id,livemode:false,mode:d.mode,status:'open',payment_status:'unpaid',payment_intent:'pi_'+id,amount_total:+d['line_items[0][price_data][unit_amount]'],currency:d['line_items[0][price_data][currency]'],customer_details:{email:'demo@example.invalid'},metadata:{factory_product:code,delivery_hash:d['metadata[delivery_hash]']},url:'https://checkout.stripe.com/'+id}
+  data=sessions[id]={id,livemode:false,mode:d.mode,status:'open',payment_status:'unpaid',payment_intent:'pi_'+id,amount_total:+d['line_items[0][price_data][unit_amount]'],currency:d['line_items[0][price_data][currency]'],customer_details:{email:'demo@example.invalid'},metadata:{factory_product:code,delivery_hash:d['metadata[delivery_hash]'],lang:d['metadata[lang]']},url:'https://checkout.stripe.com/'+id}
  }else if(url.includes('/payment_intents/')){
   const id=url.split('/').pop().split('?')[0],s=sessions[id.slice(3)]
   data={id,status:'succeeded',amount_received:s.amount_total,currency:s.currency,livemode:false,latest_charge:{amount_refunded:refund,disputed}}
  }else data=sessions[url.split('/').pop()]
  return {ok:!!data,json:async()=>data}
 }
-function api(fn,body,cookie='',query=null){
- return handler(fn)({httpMethod:query?'GET':'POST',queryStringParameters:query,headers:{host,origin,cookie,'content-type':'application/json'},body:JSON.stringify(body)})
+function api(fn,body,cookie='',query=null,linkToken=''){
+ return handler(fn)({httpMethod:query?'GET':'POST',queryStringParameters:query,headers:{host,origin,cookie,'x-pps-access':linkToken,'content-type':'application/json'},body:JSON.stringify(body)})
 }
 for(const product of ['PPS','DP-001'])test(product+' • isolated checkout, delivery and negative cases',async()=>{
  const input={product,language:'ru',immediate:true}
@@ -76,13 +82,23 @@ for(const product of ['PPS','DP-001'])test(product+' • isolated checkout, deli
   assert.equal((await get({asset,part:'3'})).statusCode,416)
  }
  const post=(action,fields={},key=cookie)=>api('access',{id,action,...fields},key)
- const email=s.customer_details.email,token=JSON.parse((await post('access')).body).recovery
- assert.equal((await post('restore',{token,email:'other@example.invalid'},'')).statusCode,403)
- const restored=await post('restore',{token,email},'')
- assert.equal(restored.statusCode,200)
- assert.equal((await get({verify:'1'},restored.headers['Set-Cookie'])).statusCode,200)
- assert.equal((await post('subscribe',{role:1,email})).statusCode,400)
- assert.equal((await post('subscribe',{role:1,email,accept:true})).statusCode,200)
+ const email=s.customer_details.email
+ Object.assign(process.env,{FACTORY_MAIL_TEST_KEY:'sandbox-mail-key',FACTORY_MAIL_TEST_TO:email})
+ const first=JSON.parse((await post('access')).body)
+ assert.equal(first.delivery,'sent')
+ assert.equal(mailed.length,1)
+ assert.equal(mailed[0].to[0].email,email)
+ assert(mailed[0].textContent.includes(first.link))
+ const token=new URL(first.link).hash.split('.').pop()
+ assert.equal((await api('download',{},'',{session_id:id,verify:'1'},token)).statusCode,200)
+ assert.equal((await api('download',{},'',{session_id:id,verify:'1'},F.random())).statusCode,403)
+ for(const asset of Object.keys(products.PPS.files))assert.equal((await api('download',{},'',{session_id:id,asset,part:'0'},token)).statusCode,200)
+ refund=1;assert.equal((await api('download',{},'',{session_id:id,verify:'1'},token)).statusCode,403);refund=0
+ const again=JSON.parse((await api('access',{id,action:'access'},'',null,token)).body)
+ assert.equal(again.link,first.link);assert.equal(mailed.length,1)
+ assert.equal((await post('restore',{token,email},'')).statusCode,403)
+ assert.equal((await post('subscribe',{role:1})).statusCode,400)
+ assert.equal((await post('subscribe',{role:1,accept:true})).statusCode,200)
  assert.equal((await post('withdraw')).statusCode,200)
  assert.equal(JSON.parse(await db('factory-access').get('marketing/'+F.digest(email))).consent,false)
  assert.equal((await post('purchase',{accept:true})).statusCode,403)
@@ -94,13 +110,16 @@ test('untrusted hosts and payment hooks',async()=>{
 })
 test('webhook signature, product matching and replay-safe Telegram delivery (no network)',async()=>{
  const notify=require('../netlify/lib/factory-notify')
- const orig=notify.notify,sent=[],secret=F.random()
+ const orig=notify.notify,sent=[],secret=F.random(),originalOrder=F.order
+ const mail=require('../netlify/lib/factory-mail'),originalSend=mail.send,webhookMail=[]
  const env={...process.env}
  try{
   Object.assign(process.env,{CONTEXT:'production',FACTORY_TELEGRAM_ENABLED:'true',FACTORY_STRIPE_LIVE_WEBHOOK_SECRET:secret,TELEGRAM_BOT_TOKEN:'test',TELEGRAM_CHAT_ID:'test'})
   notify.notify=async(_,kind,id,code)=>notify.sendOnce(db('alerts'),id+'/'+kind,code,async(_,options)=>{
    sent.push(JSON.parse(options.body).text);return {ok:true,json:async()=>({ok:true,result:{message_id:1}})}
   })
+  F.order=async(_,id)=>({id,code:'PPS'})
+  mail.send=async(_,o)=>{webhookMail.push(o.id);return 'sent'}
   delete require.cache[require.resolve('../netlify/functions/factory-payment-alert')]
   for(const [code,p] of Object.entries(products)){
    const s={id:'cs_live_'+F.random(),livemode:true,mode:'payment',metadata:{factory_product:code},amount_total:p.amount,currency:p.currency,payment_status:'paid',status:'complete'}
@@ -113,8 +132,8 @@ test('webhook signature, product matching and replay-safe Telegram delivery (no 
    s.amount_total++;assert.equal((await call()).body,'Ignored');s.amount_total--
    assert.equal((await call()).statusCode,200);assert.equal((await call()).statusCode,200)
   }
-  assert.deepEqual(sent,['DP-001','PPS'])
- }finally{notify.notify=orig;process.env=env}
+  assert.deepEqual(sent,['DP-001','PPS']);assert.equal(webhookMail.length,2)
+ }finally{notify.notify=orig;F.order=originalOrder;mail.send=originalSend;process.env=env}
 })
 test('browser events respect GPC, consent, revocation and 7000ms threshold',async()=>{
  const vm=require('node:vm')
