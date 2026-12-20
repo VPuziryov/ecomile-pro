@@ -11,7 +11,7 @@ function render(d){
  const dates=d.schedule.filter(x=>demo||x.date>=today).sort((a,b)=>a.date.localeCompare(b.date))
  if(!demo)document.title=d.name+' · Huấn luyện viên lặn · '+d.location
  $('main').innerHTML=`
- ${demo?'<div class="demobar"><div class="wrap"><b>MY SITE / BẢN MẪU</b><span>John Doe là huấn luyện viên hư cấu. Nhận xét và lịch chỉ là ví dụ. Tin nhắn không được gửi.</span><button id="try">Thử tên của bạn</button><a style="color:white" href="../#contact">Đặt làm trang web ↗</a></div></div>':''}
+ ${demo?'<div class="demobar"><div class="wrap"><b>MY SITE / BẢN MẪU</b><span>John Doe là huấn luyện viên hư cấu. Nhận xét và lịch chỉ là ví dụ. Tin nhắn không được gửi.</span><a style="color:white" href="../#contact">Đặt làm trang web ↗</a></div></div>':''}
  <header class="nav"><div class="wrap"><a class="brand" href="#top"><span class="person">${esc(d.name)}</span><em>·DIVE</em></a><nav>
  ${courses.length?'<a href="#courses">Khóa học</a>':''}${gallery.length?'<a href="#sites">Thư viện</a>':''}<a href="#about">Giới thiệu</a>${dates.length?'<a href="#schedule">Lịch học</a>':''}${reviews.length?'<a href="#reviews">Nhận xét</a>':''}${faq.length?'<a href="#faq">Hỏi đáp</a>':''}</nav><a class="btn btn-accent btn-nav" href="#book">Liên hệ</a></div></header>
  <section class="hero" id="top">${img(d.cover,d.location,'hero-bg')}<div class="wrap"><p class="who"><span class="person">${esc(d.name)}</span> · <span class="place">${esc(d.location)}</span></p>
@@ -68,7 +68,6 @@ panel.onsubmit=async e=>{
  }
  $('nav').append(links)
  navigation()
- if(demo)customise(update)
  if(d.pixel)tracking(d.pixel)
 }
 let allowed=false
