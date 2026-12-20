@@ -11,7 +11,7 @@ function render(d){
  const dates=d.schedule.filter(x=>demo||x.date>=today).sort((a,b)=>a.date.localeCompare(b.date))
  if(!demo)document.title=d.name+' · Dive instructor · '+d.location
  $('main').innerHTML=`
- ${demo?'<div class="demobar"><div class="wrap"><b>MY SITE / DEMO</b><span>John Doe is a fictional instructor. Reviews and dates are examples. Messages stay here.</span><button id="try">Try your name</button><a style="color:white" href="../#contact">Get your site ↗</a></div></div>':''}
+ ${demo?'<div class="demobar"><div class="wrap"><b>MY SITE / DEMO</b><span>John Doe is a fictional instructor. Reviews and dates are examples. Messages stay here.</span><a style="color:white" href="../#contact">Get your site ↗</a></div></div>':''}
  <header class="nav"><div class="wrap"><a class="brand" href="#top"><span class="person">${esc(d.name)}</span><em>·DIVE</em></a><nav>
  ${courses.length?'<a href="#courses">Courses</a>':''}${gallery.length?'<a href="#sites">Gallery</a>':''}<a href="#about">About</a>${dates.length?'<a href="#schedule">Dates</a>':''}${reviews.length?'<a href="#reviews">Reviews</a>':''}${faq.length?'<a href="#faq">FAQ</a>':''}</nav><a class="btn btn-accent btn-nav" href="#book">Contact</a></div></header>
  <section class="hero" id="top">${img(d.cover,d.location,'hero-bg')}<div class="wrap"><p class="who"><span class="person">${esc(d.name)}</span> · <span class="place">${esc(d.location)}</span></p>
@@ -68,7 +68,6 @@ panel.onsubmit=async e=>{
  }
  $('nav').append(links)
  navigation()
- if(demo)customise(update)
  if(d.pixel)tracking(d.pixel)
 }
 let allowed=false
