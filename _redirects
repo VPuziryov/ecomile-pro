@@ -150,3 +150,6 @@
 /mysite/portfolio/ /lv/mysite/portfolio/ 302! Language=lv
 /mysite/portfolio/ /ru/mysite/portfolio/ 302! Language=ru,uk,be,kk,uz,az,hy,ka
 /mysite/portfolio/ /en/mysite/portfolio/ 302!
+
+# Asia Explorer — guide catalogue (temporary Facebook destination)
+/go/asia-explorer-guides  https://www.facebook.com/595316767157890  302
