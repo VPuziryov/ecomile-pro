@@ -243,3 +243,29 @@
 /go/vn/en/airport-cxr  https://www.camranh.aero/en/airport-guide/transport/parking  302
 /go/vn/ru/airport-pqc  https://sunairport.com/en/phuquoc/guides/transportation-to-from-phu-quoc-international-airport  302
 /go/vn/en/airport-pqc  https://sunairport.com/en/phuquoc/guides/transportation-to-from-phu-quoc-international-airport  302
+
+# DP-002 accommodation district selections — Booking.com public, non-affiliate; legacy hotel routes preserved
+/go/vn/ru/stay-han-budget  https://www.booking.com/budget/district/vn/hanoi/oldquarter.html  302
+/go/vn/en/stay-han-budget  https://www.booking.com/budget/district/vn/hanoi/oldquarter.html  302
+/go/vn/ru/stay-han-comfort  https://www.booking.com/fourstars/district/vn/hanoi/oldquarter.en-gb.html  302
+/go/vn/en/stay-han-comfort  https://www.booking.com/fourstars/district/vn/hanoi/oldquarter.en-gb.html  302
+/go/vn/ru/stay-sgn-budget  https://www.booking.com/budget/district/vn/ho-chi-minh-city/quan1.html  302
+/go/vn/en/stay-sgn-budget  https://www.booking.com/budget/district/vn/ho-chi-minh-city/quan1.html  302
+/go/vn/ru/stay-sgn-comfort  https://www.booking.com/fourstars/district/vn/ho-chi-minh-city/quan1.en-gb.html  302
+/go/vn/en/stay-sgn-comfort  https://www.booking.com/fourstars/district/vn/ho-chi-minh-city/quan1.en-gb.html  302
+/go/vn/ru/stay-dad-budget  https://www.booking.com/budget/district/vn/danang/mykhebeach.en-gb.html  302
+/go/vn/en/stay-dad-budget  https://www.booking.com/budget/district/vn/danang/mykhebeach.en-gb.html  302
+/go/vn/ru/stay-dad-comfort  https://www.booking.com/fourstars/district/vn/danang/mykhebeach.html  302
+/go/vn/en/stay-dad-comfort  https://www.booking.com/fourstars/district/vn/danang/mykhebeach.html  302
+/go/vn/ru/stay-hoian-budget  https://www.booking.com/district/vn/hoi-an/campho.html  302
+/go/vn/en/stay-hoian-budget  https://www.booking.com/district/vn/hoi-an/campho.html  302
+/go/vn/ru/stay-hoian-comfort  https://www.booking.com/fourstars/district/vn/hoi-an/campho.en-gb.html  302
+/go/vn/en/stay-hoian-comfort  https://www.booking.com/fourstars/district/vn/hoi-an/campho.en-gb.html  302
+/go/vn/ru/stay-cxr-budget  https://www.booking.com/budget/district/vn/nha-trang/tranphubeach.html  302
+/go/vn/en/stay-cxr-budget  https://www.booking.com/budget/district/vn/nha-trang/tranphubeach.html  302
+/go/vn/ru/stay-cxr-comfort  https://www.booking.com/fourstars/district/vn/nha-trang/tranphubeach.html  302
+/go/vn/en/stay-cxr-comfort  https://www.booking.com/fourstars/district/vn/nha-trang/tranphubeach.html  302
+/go/vn/ru/stay-pqc-budget  https://www.booking.com/budget/district/vn/phu-quoc/longbeach.html  302
+/go/vn/en/stay-pqc-budget  https://www.booking.com/budget/district/vn/phu-quoc/longbeach.html  302
+/go/vn/ru/stay-pqc-comfort  https://www.booking.com/fourstars/district/vn/phu-quoc/longbeach.html  302
+/go/vn/en/stay-pqc-comfort  https://www.booking.com/fourstars/district/vn/phu-quoc/longbeach.html  302
