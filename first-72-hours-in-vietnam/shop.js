@@ -145,15 +145,14 @@
   let enabled=false,busy=false
   function refresh(){
     $('ru').disabled=$('en').disabled=busy
-    $('pay').disabled=!enabled||busy||!$('immediate').checked
+    $('buy').disabled=$('pay').disabled=!enabled||busy
   }
   function prompt(){
     if(!enabled) return message('Sales are not open yet.','Продажи пока закрыты.')
     if(!live) return message('Test checkout only. Sample PDF.','Тестовая оплата. Демонстрационный PDF.')
     if(query.has('cancelled')) return message('Checkout cancelled.','Оплата отменена.')
-    message('Tick the box to continue.','Для продолжения отметьте согласие.')
+    message('','')
   }
-  $('immediate').onchange=refresh
   addEventListener('pageshow',e=>{if(e.persisted){busy=false;refresh();prompt()}})
   if(query.has('cancelled') && allowed()){
     const tags=new URLSearchParams(read('vn72-tags','sessionStorage'))
@@ -164,12 +163,12 @@
     enabled=c.enabled===true && c.live===live
     refresh();prompt()
   }).catch(prompt)
-  $('pay').onclick=async()=>{
+  $('buy').onclick=$('pay').onclick=async()=>{
     if ($('pay').disabled || busy) return
     busy=true;refresh()
     message('Opening Stripe…','Открываем Stripe…')
     try {
-      const r=await request('factory-checkout',{product,language:lang,immediate:$('immediate').checked})
+      const r=await request('factory-checkout',{product,language:lang})
       const {url}=await r.json()
       if (new URL(url).origin!=='https://checkout.stripe.com') throw Error()
       if(allowed()) await Promise.race([track('InitiateCheckout').then(()=>new Promise(r=>setTimeout(r,150))),new Promise(r=>setTimeout(r,250))])
