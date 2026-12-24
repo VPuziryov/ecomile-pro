@@ -50,5 +50,31 @@
         "sha": "53e5ae55aca802cbd2e8f755687c84b81c8c18e87ef246008148fc95262eecf5"
       }
     }
+  },
+  "DP-002": {
+    "name": "First 72 Hours in Vietnam — PDF",
+    "slug": "first-72-hours-in-vietnam",
+    "success": "/first-72-hours-in-vietnam/download/",
+    "amount": 2490,
+    "currency": "aud",
+    "languages": [
+      "en",
+      "ru"
+    ],
+    "release": "FACTORY_DP002_LIVE_APPROVED",
+    "files": {
+      "en": {
+        "file": "DP-002_EN_FINAL.pdf",
+        "name": "DP-002_EN_FINAL.pdf",
+        "size": 10528273,
+        "sha": "4ef2d4f7f1f8a988383d885ec0542272ca436cb00b7798eeb9c5e9425626db00"
+      },
+      "ru": {
+        "file": "DP-002_RU_FINAL.pdf",
+        "name": "DP-002_RU_FINAL.pdf",
+        "size": 14026014,
+        "sha": "d686ea79849e791f6c0457cdc19a6b56fef21b558a3e74bfddb6309cf8601640"
+      }
+    }
   }
 }
