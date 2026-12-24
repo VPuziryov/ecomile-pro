@@ -8,7 +8,7 @@ exports.handler=async e=>{
   o=await F.order(c,q.session_id)
   if(!o||q.product&&o.code!==q.product)return F.fail()
   const {code,id,p,event_id}=o
-  if(q.verify==='1')return F.json(200,{paid:true,product:code,...(code==='DP-002'?{lang:o.lang}:{}),,value:p.amount/100,currency:p.currency.toUpperCase(),live:c.live,event_id})
+  if(q.verify==='1')return F.json(200,{paid:true,product:code,...(code==='DP-002'?{lang:o.lang}:{}),value:p.amount/100,currency:p.currency.toUpperCase(),live:c.live,event_id})
   if(code==='DP-002'&&q.asset&&q.asset!==o.lang)return F.fail()
   const asset=code==='DP-002'?o.lang:q.asset||p.default
   if(!asset||!Object.hasOwn(p.files,asset))return F.fail(400)
