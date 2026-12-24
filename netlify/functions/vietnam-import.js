@@ -14,7 +14,7 @@ exports.handler=async e=>{
  let stage="init"
  try{
   const tmp=await F.store(c)
-  if(part!=='finish'&&part!=='resume'){
+  if(!['finish','resume','verify'].includes(part)){
    const i=Number(part)
    if(!Number.isInteger(i)||i<0||i>=keys.length||!e.isBase64Encoded)return F.fail(400)
    const buf=Buffer.from(e.body,'base64')
@@ -36,7 +36,16 @@ exports.handler=async e=>{
   stage='store'
   const db=await F.store({...c,scope:'live'})
   stage='existing'
-  let copy=await read(db,f.file)
+  const valid=b=>b?.length===f.size&&F.digest(b)===f.sha
+  let key=f.file
+  let copy=await read(db,key)
+  if(copy&&!valid(copy)){
+   // Never replace a different object. Use the same immutable fallback as delivery.
+   key='DP-002/'+f.sha+'.pdf'
+   copy=await read(db,key)
+   if(copy&&!valid(copy))return F.json(409,{stage:'conflict',size:copy.length})
+  }
+  if(!copy&&part==='verify')return F.json(202,{pending:true})
   if(!copy){
    const parts=[],missing=[]
    for(const [i,key] of keys.entries()){
@@ -50,13 +59,14 @@ exports.handler=async e=>{
    const buf=Buffer.concat(parts)
    if(buf.length!==f.size||F.digest(buf)!==f.sha)return F.fail(422)
    stage='write'
-   await db.set(f.file,buf,{onlyIfNew:true})
+   await db.set(key,new Uint8Array(buf).buffer,{onlyIfNew:true})
    stage='verify'
-   copy=await read(db,f.file)
+   copy=await read(db,key)
+   if(!valid(copy))return F.json(202,{pending:true})
   }
-  if(!copy||copy.length!==f.size||F.digest(copy)!==f.sha)return F.fail(409)
+  if(!valid(copy))return F.json(409,{stage:'readback'})
   await Promise.allSettled(keys.map(k=>tmp.delete(k)))
-  return F.json(200,{file:f.file,size:copy.length,sha:F.digest(copy)})
+  return F.json(201,{file:f.file,size:copy.length,sha:F.digest(copy)})
   }catch(err){
   const code=Number(err.statusCode||err.status)||0
   console.log('Import failure',lang,stage,code,err.name)
@@ -78,19 +88,33 @@ async function send(lang,i,body=new Uint8Array([0])){
  return result
 }
 async function check(lang,action){
- const copy=await send(lang,action)
+ let copy=await send(lang,action)
+ for(let n=0;copy.pending&&n<14;n++){
+  note.textContent=lang+' · жду подтверждения записи…'
+  await new Promise(done=>setTimeout(done,n<2?1500:5500))
+  copy=await send(lang,'verify')
+ }
+ if(copy.pending)throw Error(lang+' · запись пока не подтверждена')
  if(copy.missing){pending.set(lang,copy.missing);return}
  if(copy.sha!==files[lang].sha)throw Error('SHA-256')
  pending.delete(lang)
  statusBox.textContent+=lang+' OK '+copy.size+' '+copy.sha+String.fromCharCode(10)
 }
 function update(){
+ if([...pending.values()].some(list=>!list.length)){
+  note.textContent='Ошибка проверки. '+([...pending.values()].some(list=>list.length)?'Можно загрузить вторую версию.':'')
+  input.disabled=![...pending.values()].some(list=>list.length)
+  return
+ }
  note.textContent=pending.size?'Выберите '+[...pending.keys()].map(k=>files[k].file).join(' и '):'Готово · 2/2'
  input.disabled=!pending.size
 }
 function fail(e){note.textContent=e.message}
 async function resume(){
- for(const lang of ['ru','en'])await check(lang,'resume')
+ for(const lang of ['ru','en']){
+  try{await check(lang,'resume')}
+  catch(e){statusBox.textContent+=e.message+String.fromCharCode(10);pending.set(lang,[])}
+ }
  update()
 }
 input.onchange=async()=>{

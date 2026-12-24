@@ -53,7 +53,10 @@ async function order(c,id,requireToken=true){
  return {p,id,code,email,lang:s.metadata.lang==='ru'?'ru':'en',event_id:digest('factory-purchase:'+id)}
 }
 async function file(db,f,live){
- const raw=await db.get(f.file,{type:'arrayBuffer'})
+ let raw=await db.get(f.file,{type:'arrayBuffer'})
+ if(Object.values(products['DP-002'].files).includes(f)&&raw&&(raw.byteLength!==f.size||digest(Buffer.from(raw))!==f.sha)){
+  raw=await db.get('DP-002/'+f.sha+'.pdf',{type:'arrayBuffer'})
+ }
  if(!raw)return null
  const buf=Buffer.from(raw)
  if((live||f.sha)&&buf.length!==f.size||f.sha&&digest(buf)!==f.sha)return null
