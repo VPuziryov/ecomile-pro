@@ -11,9 +11,10 @@ exports.handler=async e=>{
  const {lang,part}=e.queryStringParameters||{}
  if(!Object.hasOwn(files,lang))return F.fail(400)
  const f=files[lang],keys=hashes[lang].map((_,i)=>'dp002-import/'+f.sha+'/'+i)
+ let stage="init"
  try{
   const tmp=await F.store(c)
-  if(part!=='finish'){
+  if(part!=='finish'&&part!=='resume'){
    const i=Number(part)
    if(!Number.isInteger(i)||i<0||i>=keys.length||!e.isBase64Encoded)return F.fail(400)
    const buf=Buffer.from(e.body,'base64')
@@ -21,49 +22,94 @@ exports.handler=async e=>{
    await tmp.set(keys[i],buf)
    return F.json(200,{part:i})
   }
-  const get=async(db,key)=>Buffer.from(await db.get(key,{type:'arrayBuffer',consistency:'strong'}))
-  const buf=Buffer.concat(await Promise.all(keys.map(k=>get(tmp,k))))
-  if(buf.length!==f.size||F.digest(buf)!==f.sha)return F.fail(422)
+  const read=async(db,key)=>{
+   for(let n=0;;n++){
+    try{
+     const raw=await db.get(key,{type:'arrayBuffer'})
+     return raw===null||raw===undefined?null:Buffer.from(raw)
+    }catch(err){
+     if(n>=2)throw err
+     await new Promise(done=>setTimeout(done,400*(n+1)))
+    }
+   }
+  }
+  stage='store'
   const db=await F.store({...c,scope:'live'})
-  await db.set(f.file,buf,{onlyIfNew:true})
-  const copy=await get(db,f.file)
-  if(copy.length!==f.size||F.digest(copy)!==f.sha)return F.fail(409)
+  stage='existing'
+  let copy=await read(db,f.file)
+  if(!copy){
+   const parts=[],missing=[]
+   for(const [i,key] of keys.entries()){
+    stage='read-'+i
+    const bytes=await read(tmp,key)
+    if(!bytes||F.digest(bytes)!==hashes[lang][i])missing.push(i)
+    else parts.push(bytes)
+   }
+   if(missing.length)return F.json(200,{missing})
+   stage='assemble'
+   const buf=Buffer.concat(parts)
+   if(buf.length!==f.size||F.digest(buf)!==f.sha)return F.fail(422)
+   stage='write'
+   await db.set(f.file,buf,{onlyIfNew:true})
+   stage='verify'
+   copy=await read(db,f.file)
+  }
+  if(!copy||copy.length!==f.size||F.digest(copy)!==f.sha)return F.fail(409)
   await Promise.allSettled(keys.map(k=>tmp.delete(k)))
   return F.json(200,{file:f.file,size:copy.length,sha:F.digest(copy)})
- }catch{return F.fail(503)}
+  }catch(err){
+  const code=Number(err.statusCode||err.status)||0
+  console.log('Import failure',lang,stage,code,err.name)
+  return F.json(503,{stage,code})
+ }
 }
 const page=`<!doctype html><meta charset="utf-8"><title>DP-002 · Netlify Blobs</title>
 <style>body{max-width:760px;margin:6vh auto;padding:20px;font:18px/1.6 system-ui;color:#103548}pre{white-space:pre-wrap;overflow-wrap:anywhere}input{font-size:18px}</style>
 <h1>DP-002 · Загрузка оригиналов</h1>
-<p>Выберите оба утверждённых PDF одновременно. Загрузка начнётся автоматически после проверки SHA-256.</p>
-<input type=file multiple accept=".pdf"><pre></pre>
+<p>Проверяю сохранённые файлы…</p>
+<input type=file multiple accept=".pdf" disabled><pre></pre>
 <script>
 const input=document.querySelector('input'),statusBox=document.querySelector('pre'),files=${JSON.stringify(files)}
+const note=document.querySelector('p'),pending=new Map()
+async function send(lang,i,body=new Uint8Array([0])){
+ const r=await fetch(location.pathname+'?lang='+lang+'&part='+i,{method:'POST',headers:{'Content-Type':'application/octet-stream'},body})
+ const result=await r.json().catch(()=>({}))
+ if(!r.ok)throw Error(lang+' HTTP '+r.status+' '+(result.stage||'')+' '+(result.code||''))
+ return result
+}
+async function check(lang,action){
+ const copy=await send(lang,action)
+ if(copy.missing){pending.set(lang,copy.missing);return}
+ if(copy.sha!==files[lang].sha)throw Error('SHA-256')
+ pending.delete(lang)
+ statusBox.textContent+=lang+' OK '+copy.size+' '+copy.sha+String.fromCharCode(10)
+}
+function update(){
+ note.textContent=pending.size?'Выберите '+[...pending.keys()].map(k=>files[k].file).join(' и '):'Готово · 2/2'
+ input.disabled=!pending.size
+}
+function fail(e){note.textContent=e.message}
+async function resume(){
+ for(const lang of ['ru','en'])await check(lang,'resume')
+ update()
+}
 input.onchange=async()=>{
  input.disabled=true
  try{
-  const batch={}
   for(const file of input.files){
    const hex=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await file.arrayBuffer())),v=>v.toString(16).padStart(2,'0')).join('')
    const lang=Object.keys(files).find(k=>files[k].sha===hex)
    if(!lang)throw Error('Файл не совпадает с FINAL: '+file.name)
-   batch[lang]=file
-  }
-  if(Object.keys(batch).length!==2)throw Error('Нужны два PDF: RU и EN.')
-  statusBox.textContent=''
-  for(const [lang,file] of Object.entries(batch)){
-   const send=async(i,body)=>{
-    const r=await fetch(location.pathname+'?lang='+lang+'&part='+i,{method:'POST',headers:{'Content-Type':'application/octet-stream'},body})
-    if(!r.ok)throw Error(lang+' HTTP '+r.status)
-    return r.json()
+   if(!pending.has(lang))continue
+   for(const i of pending.get(lang)){
+    note.textContent=lang+' · часть '+(i+1)
+    await send(lang,i,file.slice(i*${chunk},(i+1)*${chunk}))
    }
-   statusBox.textContent+=lang+' … '
-   for(let j=0;j<file.size;j+=${chunk})await send(j/${chunk},file.slice(j,j+${chunk}))
-   const copy=await send('finish',new Uint8Array([0]))
-   if(copy.sha!==files[lang].sha)throw Error('SHA-256')
-   statusBox.textContent+='OK '+copy.size+' '+copy.sha+String.fromCharCode(10)
+   note.textContent='Проверяю '+lang
+   await check(lang,'finish')
   }
-  statusBox.textContent+='Готово · 2/2'
- }catch(e){statusBox.textContent+=e.message;input.disabled=false}
+  update()
+ }catch(e){fail(e);input.disabled=false}
 }
+resume().catch(fail)
 </script>`
