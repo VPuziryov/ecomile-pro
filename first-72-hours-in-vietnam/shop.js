@@ -45,7 +45,7 @@
   $('prefs').hidden = !live || !!navigator.globalPrivacyControl
   $('prefs').onclick = ()=>panel.hidden=false
   panel.hidden = $('prefs').hidden || !!read('vn72-meta')
-  const params = {content_ids:[product],content_type:'product',value:24.90,currency:'AUD'}
+  const params = {content_ids:[product],content_type:'product',value:15,currency:'EUR'}
   let ready, timer, sent=false, started=false
   async function track(name,id) {
     if (!allowed()) return
