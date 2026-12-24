@@ -7,18 +7,19 @@ const cookie=t=>'factory_delivery='+t+'; Path=/; HttpOnly; Secure; SameSite=Lax;
 const headers={'Cache-Control':'private, no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff','X-Robots-Tag':'noindex'}
 const json=(statusCode,data,extra={})=>({statusCode,headers:{...headers,'Content-Type':'application/json',...extra},body:JSON.stringify(data)})
 const fail=(n=403)=>json(n,{error:'Unavailable'})
-const allowed=(p,c)=>p&&(!c.live||!p.release||process.env[p.release]==='true')
+const allowed=(p,c)=>p&&(!c.vietnamPreview||p===product("DP-002"))&&(p!==product("DP-002")||c.live||c.vietnamPreview)&&(!c.live||!p.release||process.env[p.release]==='true')
 function context(e){
  const env=process.env, host=(e.headers.host||'').toLowerCase(), origin='https://'+host
  const live=host==='ecomile.pro'&&(!env.CONTEXT||env.CONTEXT==='production')
  const preview=host==='deploy-preview-8--ecomile-pro.netlify.app'&&(!env.CONTEXT||env.CONTEXT==='deploy-preview')
+ const vietnamPreview=host==='deploy-preview-14--ecomile-pro.netlify.app'&&(!env.CONTEXT||env.CONTEXT==='deploy-preview')
  const legacy=host==='dp-001-landing--ecomile-pro.netlify.app'&&env.FACTORY_TEST_ORIGIN===origin
- if(!live&&!preview&&!legacy)return null
+ if(!live&&!preview&&!legacy&&!vietnamPreview)return null
  const key=live?env.FACTORY_STRIPE_LIVE_KEY:env.FACTORY_STRIPE_TEST_KEY
  const valid=(live?/^(sk|rk)_live_/:/^(sk|rk)_test_/).test(key||'')
  const enabled=valid&&(live?env.FACTORY_LIVE_ENABLED:env.FACTORY_TEST_ENABLED)==='true'
  const token=(e.headers.cookie||'').match(/(?:^|;\s*)factory_delivery=([a-f0-9]{64})(?:;|$)/)?.[1]
- return {e,live,preview,origin,key,valid,enabled,token,scope:live?'live':'test'}
+ return {e,live,vietnamPreview,preview:preview||vietnamPreview,origin,key,valid,enabled,token,scope:live?'live':'test'}
 }
 async function store(c,kind='digital-products'){
  const {connectLambda,getStore}=await import('@netlify/blobs')
@@ -39,10 +40,10 @@ async function order(c,id,requireToken=true){
  const s=await stripe(c,'checkout/sessions/'+id)
  if(s.id!==id||!matches(s,c.live)||!s.payment_intent)return null
  const code=s.metadata.factory_product,p=product(code)
- if(!allowed(p,c))return null
+ if(!allowed(p,c)||code==='DP-002'&&!p.languages.includes(s.metadata.lang))return null
  const email=(s.customer_details?.email||s.customer_email||'').trim().toLowerCase()
  if(requireToken&&s.metadata.delivery_hash!==digest(c.token)){
-  if(code==='PPS')return null
+  if(code==='PPS'||code==='DP-002')return null
   const db=await module.exports.store(c,'factory-access')
   const grant=JSON.parse(await db.get('grant/'+digest(c.token))||'null')
   if(!grant||grant.id!==id||grant.exp<=Date.now())return null
@@ -52,7 +53,10 @@ async function order(c,id,requireToken=true){
  return {p,id,code,email,lang:s.metadata.lang==='ru'?'ru':'en',event_id:digest('factory-purchase:'+id)}
 }
 async function file(db,f,live){
- const raw=await db.get(f.file,{type:'arrayBuffer'})
+ let raw=await db.get(f.file,{type:'arrayBuffer'})
+ if(Object.values(products['DP-002'].files).includes(f)&&raw&&(raw.byteLength!==f.size||digest(Buffer.from(raw))!==f.sha)){
+  raw=await db.get('DP-002/'+f.sha+'.pdf',{type:'arrayBuffer'})
+ }
  if(!raw)return null
  const buf=Buffer.from(raw)
  if((live||f.sha)&&buf.length!==f.size||f.sha&&digest(buf)!==f.sha)return null
@@ -62,6 +66,13 @@ async function file(db,f,live){
 module.exports={product,digest,random,cookie,headers,json,fail,context,store,stripe,matches,allowed,order,file}
 
 module.exports.asset=async(c,code,f)=>{
+ if(!c.live&&code==='DP-002'){
+  if(require('./vietnam-owner')(c)){
+   const original=await file(await module.exports.store({...c,scope:'live'}),f,true)
+   if(original)return original
+  }
+  return require('./preview')(f,'DP-002')
+ }
  if(!c.live&&code==='PPS')return require('./preview')(f)
  return file(await module.exports.store(c),f,c.live)
 }
