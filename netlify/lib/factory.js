@@ -63,7 +63,13 @@ async function file(db,f,live){
 module.exports={product,digest,random,cookie,headers,json,fail,context,store,stripe,matches,allowed,order,file}
 
 module.exports.asset=async(c,code,f)=>{
- if(!c.live&&code==='DP-002')return require('./preview')(f,'DP-002')
+ if(!c.live&&code==='DP-002'){
+  if(require('./vietnam-owner')(c)){
+   const original=await file(await module.exports.store({...c,scope:'live'}),f,true)
+   if(original)return original
+  }
+  return require('./preview')(f,'DP-002')
+ }
  if(!c.live&&code==='PPS')return require('./preview')(f)
  return file(await module.exports.store(c),f,c.live)
 }
