@@ -111,7 +111,7 @@
         const o=await (await request(url+'&verify=1')).json()
         if (o.paid!==true || o.product!==product || o.live!==live || o.currency!==params.currency ||
             o.value!==params.value || !['ru','en'].includes(o.lang) || !/^[a-f0-9]{64}$/.test(o.event_id)) throw Error()
-        if (live) {try{purchase(o,id)}catch{}}
+        if (live && o.source!=='asia-explorer-hub') {try{purchase(o,id)}catch{}}
         const chunks=[]
         let count=1,digest
         for(let i=0;i<count;i++){
@@ -179,3 +179,4 @@
     }
   }
 })()
+

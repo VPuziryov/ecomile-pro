@@ -9,7 +9,7 @@ exports.handler = async e => {
     const {id, accept, fbc, fbp} = JSON.parse(e.body)
     if (accept !== true) return F.fail()
     const o = await F.order(c, id)
-    if (o?.code !== 'DP-002') return F.fail()
+    if (o?.code !== 'DP-002' || o.source === 'asia-explorer-hub') return F.fail()
     const token = process.env.META_CAPI_ACCESS_TOKEN
     if (!token) return F.json(503,{configured:false})
     const db = await F.store(c, 'factory-access')
@@ -32,3 +32,4 @@ exports.handler = async e => {
     return r.ok && (await r.json()).events_received===1 ? F.json(200,{sent:true}) : F.fail(502)
   } catch { return F.fail(503) }
 }
+

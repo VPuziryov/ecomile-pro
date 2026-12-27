@@ -12,22 +12,23 @@ function context(e){
  const env=process.env, host=(e.headers.host||'').toLowerCase(), origin='https://'+host
  const live=host==='ecomile.pro'&&(!env.CONTEXT||env.CONTEXT==='production')
  const preview=host==='deploy-preview-8--ecomile-pro.netlify.app'&&(!env.CONTEXT||env.CONTEXT==='deploy-preview')
- const vietnamPreview=host==='deploy-preview-14--ecomile-pro.netlify.app'&&(!env.CONTEXT||env.CONTEXT==='deploy-preview')
+ const hubPreview=host==='deploy-preview-15--ecomile-pro.netlify.app'&&(!env.CONTEXT||env.CONTEXT==='deploy-preview')
+ const vietnamPreview=(host==='deploy-preview-14--ecomile-pro.netlify.app'&&(!env.CONTEXT||env.CONTEXT==='deploy-preview'))||hubPreview
  const legacy=host==='dp-001-landing--ecomile-pro.netlify.app'&&env.FACTORY_TEST_ORIGIN===origin
  if(!live&&!preview&&!legacy&&!vietnamPreview)return null
  const key=live?env.FACTORY_STRIPE_LIVE_KEY:env.FACTORY_STRIPE_TEST_KEY
  const valid=(live?/^(sk|rk)_live_/:/^(sk|rk)_test_/).test(key||'')
  const enabled=valid&&(live?env.FACTORY_LIVE_ENABLED:env.FACTORY_TEST_ENABLED)==='true'
  const token=(e.headers.cookie||'').match(/(?:^|;\s*)factory_delivery=([a-f0-9]{64})(?:;|$)/)?.[1]
- return {e,live,vietnamPreview,preview:preview||vietnamPreview,origin,key,valid,enabled,token,scope:live?'live':'test'}
+ return {e,live,hubPreview,vietnamPreview,preview:preview||vietnamPreview,origin,key,valid,enabled,token,scope:live?'live':'test'}
 }
 async function store(c,kind='digital-products'){
  const {connectLambda,getStore}=await import('@netlify/blobs')
  connectLambda(c.e)
  return getStore({name:'ecomile-'+kind+'-'+c.scope})
 }
-async function stripe(c,path,body){
- const r=await fetch('https://api.stripe.com/v1/'+path,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+c.key,...(body?{'Content-Type':'application/x-www-form-urlencoded'}:{})},body,signal:AbortSignal.timeout(9000)})
+async function stripe(c,path,body,idempotencyKey){
+ const r=await fetch('https://api.stripe.com/v1/'+path,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+c.key,...(body?{'Content-Type':'application/x-www-form-urlencoded'}:{}),...(idempotencyKey?{'Idempotency-Key':idempotencyKey}:{})},body,signal:AbortSignal.timeout(9000)})
  if(!r.ok)throw Error('Stripe unavailable')
  return r.json()
 }
@@ -50,11 +51,11 @@ async function order(c,id,requireToken=true){
  }
  const pi=await stripe(c,'payment_intents/'+encodeURIComponent(s.payment_intent)+'?expand%5B%5D=latest_charge')
  if(pi.id!==s.payment_intent||pi.amount_received!==p.amount||pi.currency!==p.currency||pi.livemode!==c.live||pi.status!=='succeeded'||pi.latest_charge?.amount_refunded!==0||pi.latest_charge?.disputed!==false)return null
- return {p,id,code,email,lang:s.metadata.lang==='ru'?'ru':'en',event_id:digest('factory-purchase:'+id)}
+ return {p,id,code,email,lang:s.metadata.lang==='ru'?'ru':'en',event_id:digest('factory-purchase:'+id),source:s.metadata.source||null,metadata:s.metadata}
 }
 async function file(db,f,live){
  let raw=await db.get(f.file,{type:'arrayBuffer'})
- if(Object.values(products['DP-002'].files).includes(f)&&raw&&(raw.byteLength!==f.size||digest(Buffer.from(raw))!==f.sha)){
+ if(Object.values(products['DP-002'].files).includes(f)&&(!raw||raw.byteLength!==f.size||digest(Buffer.from(raw))!==f.sha)){
   raw=await db.get('DP-002/'+f.sha+'.pdf',{type:'arrayBuffer'})
  }
  if(!raw)return null
@@ -67,12 +68,10 @@ module.exports={product,digest,random,cookie,headers,json,fail,context,store,str
 
 module.exports.asset=async(c,code,f)=>{
  if(!c.live&&code==='DP-002'){
-  if(require('./vietnam-owner')(c)){
-   const original=await file(await module.exports.store({...c,scope:'live'}),f,true)
-   if(original)return original
-  }
+  // Never read live originals in a public test preview.
   return require('./preview')(f,'DP-002')
  }
  if(!c.live&&code==='PPS')return require('./preview')(f)
  return file(await module.exports.store(c),f,c.live)
 }
+
