@@ -8,7 +8,7 @@ exports.handler=async e=>{
   return F.json(200,{live:c.live,enabled:c.enabled&&!!F.allowed(F.product(code),c),...(code==='PPS'&&c.live?{analytics:tracking.config()}:{})})
  }
  if(e.httpMethod!=='POST')return F.fail(405)
- if(!c.enabled)return F.fail(503)
+ if(!c.enabled){console.warn('[factory-checkout] disabled', {live:c.live,valid:c.valid});return F.fail(503)}
  if(e.headers.origin!==c.origin)return F.fail()
  try{
   if((e.body||'').length>12000)return F.fail(400)
@@ -17,7 +17,7 @@ exports.handler=async e=>{
   if((code!=='PPS'&&immediate!==true)||!F.allowed(p,c))return F.fail(400)
   const lang=p.languages?.includes(language)?language:'en'
   const path=p.languages?'/'+lang+'/'+p.slug+'/':'/'+p.slug+'/'
-  if(!(await Promise.all(Object.values(p.files).map(f=>F.asset(c,code,f)))).every(Boolean))return F.fail(503)
+  if(!(await Promise.all(Object.values(p.files).map(f=>F.asset(c,code,f)))).every(Boolean)){console.warn('[factory-checkout] asset verification failed',code);return F.fail(503)}
   const token=c.token||F.random()
   const data=new URLSearchParams({
     mode:'payment','payment_method_types[0]':'card','line_items[0][price_data][currency]':p.currency,
@@ -38,5 +38,5 @@ exports.handler=async e=>{
   const s=await F.stripe(c,'checkout/sessions',data)
   if(!s.url||new URL(s.url).origin!=='https://checkout.stripe.com'||s.livemode!==c.live)return F.fail(502)
   return F.json(200,{url:s.url},{'Set-Cookie':F.cookie(token)})
- }catch{return F.fail(503)}
+ }catch(err){console.error('[factory-checkout] failure',err?.name,err?.message==='Stripe unavailable'?'Stripe unavailable':'internal error');return F.fail(503)}
 }
