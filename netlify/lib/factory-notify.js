@@ -37,7 +37,7 @@ async function sendOnce(store, key, text, send = fetch) {
   }
 }
 
-async function notify(e, kind, id, code='DP-001') {
+async function notify(e, kind, id, code='DP-001', amount) {
   if (process.env.FACTORY_TELEGRAM_ENABLED !== 'true' || e.headers.host !== 'ecomile.pro') return 'disabled';
   if (!Object.hasOwn(labels,kind)) return 'invalid';
   const order = crypto.createHash('sha256').update(id).digest('hex');
@@ -46,7 +46,8 @@ async function notify(e, kind, id, code='DP-001') {
     connectLambda(e);
     const store = getStore({name:'ecomile-factory-alerts'});
     const p=require('./factory').product(code);
-    const text = ['ECOMILE · '+code+' · '+p.name,labels[kind],(p.amount/100).toFixed(2)+' '+p.currency.toUpperCase()+' · '+order.slice(0,12)].join('\n');
+    if(!p||!Number.isSafeInteger(amount)||amount<0||amount>p.amount)return 'invalid';
+    const text = ['ECOMILE · '+code+' · '+p.name,amount===0&&kind==='paid'?'Заказ подтверждён (скидка 100%)':labels[kind],(amount/100).toFixed(2)+' '+p.currency.toUpperCase()+' · '+order.slice(0,12)].join('\n');
     return await sendOnce(store,order+'/'+kind,text);
   } catch {
     console.error('[factory] Alert storage unavailable',kind,order.slice(0,12));
