@@ -23,6 +23,7 @@ exports.handler=async e=>{
     success_url:c.origin+(p.success||path)+'?session_id={CHECKOUT_SESSION_ID}',cancel_url:c.origin+path+'?cancelled=1',
     'custom_text[submit][message]':p.name+'. '+(lang==='ru'?'Вы запросили немедленную выдачу и подтвердили утрату права на отказ с началом предоставления контента.':'You requested immediate delivery and acknowledged the loss of cancellation rights once supply starts.')+' hello@ecomile.pro'
   })
+  if(code==='PPS')data.set('allow_promotion_codes','true')
   const s=await F.stripe(c,'checkout/sessions',data)
   if(!s.url||new URL(s.url).origin!=='https://checkout.stripe.com'||s.livemode!==c.live)return F.fail(502)
   return F.json(200,{url:s.url},{'Set-Cookie':F.cookie(token)})

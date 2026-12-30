@@ -1,7 +1,7 @@
 const api='/.netlify/functions/factory-',live=location.origin==='https://ecomile.pro'
 let sid=new URLSearchParams(location.search).get('session_id')||history.state?.order
 if(sid)history.replaceState({order:sid},'',location.pathname)
-let verified=false,seen=false,timer,purchaseBusy=false,purchaseDone=false
+let verified=false,seen=false,timer,purchaseBusy=false,purchaseDone=false,orderValue=null
 const sent=new Set()
 function state(){try{return live&&localStorage.getItem('pps_meta')!=='no'&&!navigator.globalPrivacyControl}catch{return false}}
 window.ecomileFactoryTrackingAllowed=state
@@ -25,12 +25,12 @@ function loadPixel(){
  }
  return pixelReady
 }
-async function track(event,id){
+async function track(event,id,value=15){
  if(!state())return false
  try{
   if(!await loadPixel())return false
   if(!state())return false
-  const eventID=id||crypto.randomUUID(),params={value:15,currency:'EUR',content_ids:['PPS'],content_type:'product'}
+  const eventID=id||crypto.randomUUID(),params={value,currency:'EUR',content_ids:['PPS'],content_type:'product'}
   return window.ecomileFactoryTrack(event,params,eventID)
  }catch{return false}
 }
@@ -60,7 +60,7 @@ async function analytics(){
    if(await loadPixel()&&state()){
     const r=await request({action:'purchase',accept:true})
     if(r.event===null)purchaseDone=true
-    else if(/^[a-f0-9]{64}$/.test(r.event||''))purchaseDone=await track('Purchase',r.event)
+    else if(validValue(r.value)&&r.value>0&&/^[a-f0-9]{64}$/.test(r.event||''))purchaseDone=await track('Purchase',r.event,r.value)
    }
   }catch{}finally{purchaseBusy=false}
  }
@@ -91,12 +91,13 @@ function checkout(){
  }
 }
 function privacy(){window.open('/privacy/','_blank','noopener')}
+function validValue(v){return typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=15&&Math.abs(v*100-Math.round(v*100))<1e-8}
 function address(){return api+'download?product=PPS&session_id='+encodeURIComponent(sid)}
 async function access(){
  try{
   const r=await fetch(address()+'&verify=1',{cache:'no-store'});const x=await r.json()
-  if(!r.ok||!x.paid||x.live!==live||x.product!=='PPS'||x.value!==15||x.currency!=='EUR')throw Error()
-  verified=true;render();analytics();scrollTo(0,0)
+  if(!r.ok||!x.paid||x.live!==live||x.product!=='PPS'||!validValue(x.value)||x.currency!=='EUR')throw Error()
+  orderValue=x.value;verified=true;render();analytics();scrollTo(0,0)
  }catch{verified=false;render();modal('PPS','<div class="modal">'+T('Payment not verified. Do not pay again.','Оплата не подтверждена. Не оплачивайте повторно.')+' '+problem()+'<button class="btn" onclick="dialog.close();access()">'+T('Retry','Проверить снова')+'</button></div>')}
 }
 async function asset(l,type){

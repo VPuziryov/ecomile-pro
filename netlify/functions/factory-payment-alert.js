@@ -16,9 +16,9 @@ exports.handler=async e=>{
  const s=event?.data?.object;
  if(event?.livemode!==true || event.type!=='checkout.session.completed' ||
     s?.livemode!==true || s.mode!=='payment' || s.status!=='complete' ||
-    s.payment_status!=='paid' || !/^cs_live_[a-zA-Z0-9]+$/.test(s.id||'') ||
+    !/^cs_live_[a-zA-Z0-9]+$/.test(s.id||'') ||
     !require('../lib/factory').matches(s,true)) return reply(200,'Ignored');
- const result=await notify(e,'paid',s.id,s.metadata.factory_product);
+ const result=await notify(e,'paid',s.id,s.metadata.factory_product,s.amount_total);
  return ['sent','duplicate'].includes(result) ? reply(200,'Processed') : reply(503,'Notification pending');
 };
 

@@ -10,8 +10,10 @@ exports.handler=async e=>{
   if(action!=='purchase')return F.fail(400)
   const o=await F.order(c,id)
   if(!o||o.code!=='PPS'||accept!==true||!c.live)return F.fail()
+  if(o.amount===0)return F.json(200,{event:null,value:0})
+  if(!Number.isSafeInteger(o.amount)||o.amount<=0)return F.fail()
   const db=await F.store(c,'factory-access')
   const mark=await db.set('purchase/'+F.digest(id),new Date().toISOString(),{onlyIfNew:true})
-  return F.json(200,{event:mark.modified?o.event_id:null})
+  return F.json(200,{event:mark.modified?o.event_id:null,value:o.amount/100})
  }catch{return F.fail(503)}
 }
