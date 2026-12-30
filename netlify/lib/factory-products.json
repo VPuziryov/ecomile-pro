@@ -26,28 +26,28 @@
     "release": "FACTORY_PPS_LIVE_APPROVED",
     "files": {
       "EN-html": {
-        "file": "PPS-v1.0-EN.html",
+        "file": "PPS-v1.0-links-20261230-EN.html",
         "name": "PPS-v1.0-EN.html",
-        "size": 6457787,
-        "sha": "582620e00e45b88f25375394fa725cc7aa857c4f182e74aac34b74e2c89490aa"
+        "size": 6457806,
+        "sha": "f84aa8d86293e891c66334c196b6c583d8e138e4ccbfabfa15aae350b0198945"
       },
       "EN-pdf": {
-        "file": "PPS-v1.0-EN.pdf",
+        "file": "PPS-v1.0-links-20261230-EN.pdf",
         "name": "PPS-v1.0-EN.pdf",
-        "size": 6834185,
-        "sha": "ee4be475c7806964ba3d6645191b723ef03a779f294d8f995b126f8dc50ec395"
+        "size": 6834544,
+        "sha": "240fe4c7415ef5630ad9cb520518d08063dd812b557df076850565bd4cf69e6e"
       },
       "RU-html": {
-        "file": "PPS-v1.0-RU.html",
+        "file": "PPS-v1.0-links-20261230-RU.html",
         "name": "PPS-v1.0-RU.html",
-        "size": 6417873,
-        "sha": "f921b8ebb1be4a4f0b5486be45cf7b73ceabfd9058dd1cfd053b6d463acf8060"
+        "size": 6417892,
+        "sha": "467c9f59b3ffd0dcae493936a58813bbde660a0e177d4a0bcebd5a230b0caf50"
       },
       "RU-pdf": {
-        "file": "PPS-v1.0-RU.pdf",
+        "file": "PPS-v1.0-links-20261230-RU.pdf",
         "name": "PPS-v1.0-RU.pdf",
-        "size": 6826988,
-        "sha": "53e5ae55aca802cbd2e8f755687c84b81c8c18e87ef246008148fc95262eecf5"
+        "size": 6827348,
+        "sha": "d8c902ce04e6a0938207b34aed4199727a1a3d4e4f10d1d0ec2222ea64d75d5f"
       }
     }
   }
