@@ -1,0 +1,79 @@
+{
+  "schemaVersion": 1,
+  "site": {
+    "id": null,
+    "origin": null,
+    "brand": null,
+    "repository": null,
+    "netlifyProject": null,
+    "seller": {
+      "name": "SIA Ecomile",
+      "support": "hello@ecomile.pro",
+      "termsUrl": null,
+      "privacyUrl": null
+    },
+    "storage": {
+      "live": null,
+      "test": null
+    },
+    "stripe": {
+      "liveKeyEnv": null,
+      "testKeyEnv": null,
+      "liveWebhookEnv": null,
+      "testWebhookEnv": null
+    },
+    "meta": {
+      "datasetId": null,
+      "capiTokenEnv": null
+    },
+    "google": {
+      "propertyId": null,
+      "streamId": null,
+      "measurementId": null,
+      "tagMode": null,
+      "mpSecretEnv": null,
+      "gscProperty": null
+    },
+    "telegram": {
+      "tokenEnv": null,
+      "chatEnv": null
+    },
+    "consent": {
+      "version": null
+    },
+    "seo": {
+      "indexPublicPages": null
+    }
+  },
+  "product": {
+    "id": null,
+    "slug": null,
+    "version": null,
+    "defaultLanguage": null,
+    "languages": [],
+    "localized": {},
+    "price": {
+      "minorUnits": null,
+      "currency": null
+    },
+    "entitlement": null,
+    "assets": [],
+    "event7s": null,
+    "releaseFlagEnv": null,
+    "checkout": {
+      "promotionCodes": true,
+      "withdrawalPolicy": "statutory-rights-retained"
+    },
+    "purchase": {
+      "transport": "server-only",
+      "paidOnly": true
+    },
+    "notifications": {
+      "paidOnly": true
+    },
+    "qa": {
+      "masterCodeFromPrivateSource": true,
+      "liveApproved": false
+    }
+  }
+}
