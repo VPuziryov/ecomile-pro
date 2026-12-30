@@ -11,7 +11,7 @@ const allowed=(p,c)=>p&&(!c.live||!p.release||process.env[p.release]==='true')
 function context(e){
  const env=process.env, host=(e.headers.host||'').toLowerCase(), origin='https://'+host
  const live=host==='ecomile.pro'&&(!env.CONTEXT||env.CONTEXT==='production')
- const preview=(host==='deploy-preview-8--ecomile-pro.netlify.app'||origin===env.FACTORY_PPS_PREVIEW_ORIGIN&&/^deploy-preview-\d+--ecomile-pro\.netlify\.app$/.test(host))&&(!env.CONTEXT||env.CONTEXT==='deploy-preview')
+ const preview=(host==='deploy-preview-8--ecomile-pro.netlify.app'||host==='deploy-preview-18--ecomile-pro.netlify.app')&&(!env.CONTEXT||env.CONTEXT==='deploy-preview')
  const legacy=host==='dp-001-landing--ecomile-pro.netlify.app'&&env.FACTORY_TEST_ORIGIN===origin
  if(!live&&!preview&&!legacy)return null
  const key=live?env.FACTORY_STRIPE_LIVE_KEY:env.FACTORY_STRIPE_TEST_KEY
