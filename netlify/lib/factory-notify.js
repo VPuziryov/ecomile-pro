@@ -45,7 +45,7 @@ async function notify(e, kind, id, code='DP-001', amount, language) {
   try {
     const {connectLambda,getStore} = await import('@netlify/blobs');
     connectLambda(e);
-    const store = getStore({name:'ecomile-factory-alerts',consistency:'strong'});
+    const store = getStore({name:'ecomile-factory-alerts'});
     const p=require('./factory').product(code);
     if(!p||!Number.isSafeInteger(amount)||amount<0||amount>p.amount)return 'invalid';
     const text = code==='PPS'?['ECOMILE · PPS · '+p.name,labels.paid,'Язык: '+(language==='ru'?'RU':'EN'),(amount/100).toFixed(2)+' '+p.currency.toUpperCase(),'Заказ: '+id].join('\n'):['ECOMILE · '+code+' · '+p.name,amount===0&&kind==='paid'?'Заказ подтверждён (скидка 100%)':labels[kind],(amount/100).toFixed(2)+' '+p.currency.toUpperCase()+' · '+order.slice(0,12)].join('\n');

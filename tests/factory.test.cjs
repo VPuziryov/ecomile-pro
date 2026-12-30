@@ -301,3 +301,16 @@ test('PPS Telegram ignores free orders, assets and errors without contacting Tel
  const notify=require('../netlify/lib/factory-notify'),old=process.env.FACTORY_TELEGRAM_ENABLED
  try{process.env.FACTORY_TELEGRAM_ENABLED='true';const e={headers:{host:'ecomile.pro'}};for(const [kind,amount] of [['paid',0],['pdf',1500],['html',1500],['error',1500]])assert.equal(await notify.notify(e,kind,'cs_live_test','PPS',amount,'ru'),'ignored')}finally{process.env.FACTORY_TELEGRAM_ENABLED=old}
 })
+
+test('PPS conversion claims prevent duplicate sends even on stale storage reads',async()=>{
+ const {once}=require('../netlify/lib/pps-tracking'),d=db('stale-claims');let n=0
+ const send=async()=>{n++;return true}
+ const missing={...d,getWithMetadata:async()=>null}
+ assert.equal(await once(missing,'key',send),true)
+ assert.equal(await once(missing,'key',send),false)
+ assert.equal(n,1)
+ const prior=await d.getWithMetadata('key')
+ const stale={...d,getWithMetadata:async()=>({...prior,data:{state:'sending',first:1,at:1},etag:'obsolete-etag'})}
+ assert.equal(await once(stale,'key',send,()=>200000),false)
+ assert.equal(n,1)
+})

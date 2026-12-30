@@ -32,7 +32,7 @@ function metadata(c,body){
 }
 // Per-destination atomic lease; reuse the identical provider event/transaction ID on retry.
 async function once(db,key,send,now=Date.now){
- const t=now(),prev=await db.getWithMetadata(key,{type:'json',consistency:'strong'})
+ const t=now(),prev=await db.getWithMetadata(key,{type:'json'})
  if(prev?.data?.state==='sent')return true
  if(prev?.data?.first&&t-prev.data.first>47*3600000)return false
  if(prev?.data?.state==='sending'&&t-prev.data.at<120000)return false

@@ -23,7 +23,7 @@ function context(e){
 async function store(c,kind='digital-products'){
  const {connectLambda,getStore}=await import('@netlify/blobs')
  connectLambda(c.e)
- return getStore({name:'ecomile-'+kind+'-'+c.scope,consistency:'strong'})
+ return getStore({name:'ecomile-'+kind+'-'+c.scope})
 }
 async function stripe(c,path,body){
  const r=await fetch('https://api.stripe.com/v1/'+path,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+c.key,...(body?{'Content-Type':'application/x-www-form-urlencoded'}:{})},body,signal:AbortSignal.timeout(9000)})
