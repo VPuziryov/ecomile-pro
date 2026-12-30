@@ -9,7 +9,7 @@ const stores={},db=kind=>{
  return {get:async k=>m.get(k),set:async(k,v,o)=>{if(o?.onlyIfNew&&m.has(k))return {modified:false};m.set(k,v);return {modified:true}}}
 }
 F.store=async(c,kind='assets')=>db(kind)
-const sessions={},files={},root=process.env.LOCAL_PPS_INPUT
+const sessions={},files={},checkoutParams={},root=process.env.LOCAL_PPS_INPUT
 for(const p of Object.values(products))for(const f of Object.values(p.files)){
  const real=f.sha&&root
  const b=real?fs.readFileSync(root+'/'+f.file):Buffer.concat([Buffer.from(f.name.endsWith('pdf')?'%PDF-':'<!doctype html>'),Buffer.alloc(f.sha?6500000:105217,55)])
@@ -26,6 +26,7 @@ global.fetch=async (url,opt)=>{
   const code=d['metadata[factory_product]']
   assert.equal(d['payment_intent_data[metadata][factory_product]'],code)
   assert(d.success_url.startsWith(origin+(code==='PPS'?'/ru/pps/':'/before-you-boost/download/')))
+  checkoutParams[id]=d
   data=sessions[id]={id,livemode:false,mode:d.mode,status:'open',payment_status:'unpaid',payment_intent:'pi_'+id,amount_total:+d['line_items[0][price_data][unit_amount]'],currency:d['line_items[0][price_data][currency]'],customer_details:{email:'demo@example.invalid'},metadata:{factory_product:code,delivery_hash:d['metadata[delivery_hash]']},url:'https://checkout.stripe.com/'+id}
  }else if(url.includes('/payment_intents/')){
   const id=url.split('/').pop().split('?')[0],s=sessions[id.slice(3)]
@@ -44,6 +45,7 @@ for(const product of ['PPS','DP-001'])test(product+' • isolated checkout, deli
  const cookie=c.headers['Set-Cookie'],id=JSON.parse(c.body).url.split('/').pop(),s=sessions[id]
  assert.equal(s.amount_total,product==='PPS'?1500:1990)
  assert.equal(s.currency,product==='PPS'?'eur':'gbp')
+ assert.equal(checkoutParams[id].allow_promotion_codes,product==='PPS'?'true':undefined)
  const get=(q={},k=cookie)=>api('download',{},k,{session_id:id,...q})
  assert.equal((await get()).statusCode,403)
  Object.assign(s,{status:'complete',payment_status:'paid'})
@@ -91,7 +93,7 @@ test('webhook signature, product matching and replay-safe Telegram delivery (no 
  const env={...process.env}
  try{
   Object.assign(process.env,{CONTEXT:'production',FACTORY_TELEGRAM_ENABLED:'true',FACTORY_STRIPE_LIVE_WEBHOOK_SECRET:secret,TELEGRAM_BOT_TOKEN:'test',TELEGRAM_CHAT_ID:'test'})
-  notify.notify=async(_,kind,id,code)=>notify.sendOnce(db('alerts'),id+'/'+kind,code,async(_,options)=>{
+  notify.notify=async(_,kind,id,code,amount)=>notify.sendOnce(db('alerts'),id+'/'+kind,code+':'+amount,async(_,options)=>{
    sent.push(JSON.parse(options.body).text);return {ok:true,json:async()=>({ok:true,result:{message_id:1}})}
   })
   delete require.cache[require.resolve('../netlify/functions/factory-payment-alert')]
@@ -106,7 +108,11 @@ test('webhook signature, product matching and replay-safe Telegram delivery (no 
    s.amount_total++;assert.equal((await call()).body,'Ignored');s.amount_total--
    assert.equal((await call()).statusCode,200);assert.equal((await call()).statusCode,200)
   }
-  assert.deepEqual(sent,['DP-001','PPS'])
+  const s={id:'cs_live_'+F.random(),livemode:true,mode:'payment',metadata:{factory_product:'PPS'},amount_subtotal:1500,amount_total:0,total_details:{amount_discount:1500,amount_tax:0,amount_shipping:0},currency:'eur',payment_status:'no_payment_required',status:'complete',payment_intent:null}
+  const raw=JSON.stringify({livemode:true,type:'checkout.session.completed',data:{object:s}}),t=Math.floor(Date.now()/1000),v=crypto.createHmac('sha256',secret).update(t+'.'+raw).digest('hex')
+  const call=()=>handler('payment-alert')({httpMethod:'POST',headers:{host:'ecomile.pro','stripe-signature':'t='+t+',v1='+v},body:raw})
+  assert.equal((await call()).statusCode,200);assert.equal((await call()).statusCode,200)
+  assert.deepEqual(sent,['DP-001:1990','PPS:1500','PPS:0'])
  }finally{notify.notify=orig;process.env=env}
 })
 const vm=require('node:vm')
@@ -160,7 +166,7 @@ test('PPS preview, stored refusal and GPC never initialize Pixel; revocation can
 test('PPS Purchase only after verified paid order, no duplicate; stable event and parameters',async()=>{
  const b=browser({url:'https://ecomile.pro/ru/pps/?session_id=cs_live_test'}),c=b.ctx
  let requests=0;const event='a'.repeat(64)
- c.request=async data=>{assert.equal(data.action,'purchase');requests++;return {event}}
+ c.request=async data=>{assert.equal(data.action,'purchase');requests++;return {event,value:15}}
  await c.analytics();assert.equal(requests,0)
  vm.runInContext('verified=true',c)
  await Promise.all([c.analytics(),c.analytics()]);await c.analytics()
@@ -199,7 +205,7 @@ test('PPS server Purchase marker is live-only and atomic for a verified order',a
  const sid='cs_live_test',event='b'.repeat(64)
  try{
   F.context=()=>({valid:true,live:true,origin:'https://ecomile.pro'})
-  F.order=async(_,id)=>id===sid?{code:'PPS',event_id:event}:null
+  F.order=async(_,id)=>id===sid?{code:'PPS',event_id:event,amount:1500}:null
   F.store=async()=>({set:async(k,v,o)=>{assert(o.onlyIfNew);if(marks.has(k))return {modified:false};marks.set(k,v);return {modified:true}}})
   const call=(id=sid,accept=true)=>handler('access')({httpMethod:'POST',headers:{origin:'https://ecomile.pro','content-type':'application/json'},body:JSON.stringify({id,action:'purchase',accept})})
   assert.equal((await call('invalid')).statusCode,403);assert.equal((await call(sid,false)).statusCode,403)
@@ -218,4 +224,44 @@ test('actual DP-001 shop still sends immediate events and its original custom ev
  assert.deepEqual(q().map(x=>x[1]),['PageView','ViewContent'])
  timers.find(t=>t.delay===7000).fn();await new Promise(resolve=>setImmediate(resolve))
  const last=q().at(-1);assert.equal(last[0],'trackCustom');assert.equal(last[1],'ViewContent_dp001_7s');assert.equal(last[2].currency,'GBP');assert.equal(last[2].value,19.90)
+})
+
+test('PROMO PPS: verified partial and fully discounted orders, correct values and protected delivery',async()=>{
+ for(const amount of [100,0]){
+  const result=await api('checkout',{product:'PPS',language:'ru',immediate:true})
+  const id=JSON.parse(result.body).url.split('/').pop(),cookie=result.headers['Set-Cookie'],s=sessions[id]
+  const get=(q={},k=cookie)=>api('download',{},k,{session_id:id,...q})
+  Object.assign(s,{status:'complete',payment_status:amount?'paid':'no_payment_required',amount_subtotal:1500,amount_total:amount,total_details:{amount_discount:1500-amount,amount_shipping:0,amount_tax:0},payment_intent:amount?'pi_'+id:null})
+  assert.equal((await get({verify:'1'})).statusCode,200)
+  assert.equal(JSON.parse((await get({verify:'1'})).body).value,amount/100)
+  assert.equal((await get({},'')).statusCode,403)
+  for(const asset of Object.keys(products.PPS.files))assert.equal((await get({asset,part:'0'})).statusCode,200)
+  s.total_details.amount_discount--;assert.equal((await get({verify:'1'})).statusCode,403);s.total_details.amount_discount++
+  s.amount_subtotal=1499;assert.equal((await get({verify:'1'})).statusCode,403);s.amount_subtotal=1500
+  s.payment_status='unpaid';assert.equal((await get({verify:'1'})).statusCode,403);s.payment_status=amount?'paid':'no_payment_required'
+  if(amount){s.payment_status='no_payment_required';assert.equal((await get({verify:'1'})).statusCode,403);s.payment_status='paid';refund=1;assert.equal((await get({verify:'1'})).statusCode,403);refund=0}
+  else {s.payment_intent='pi_'+id;assert.equal((await get({verify:'1'})).statusCode,403);s.payment_intent=null}
+ }
+ const result=await api('checkout',{product:'DP-001',language:'en',immediate:true})
+ const id=JSON.parse(result.body).url.split('/').pop()
+ Object.assign(sessions[id],{status:'complete',payment_status:'paid',amount_total:100,amount_subtotal:1990,total_details:{amount_discount:1890,amount_tax:0,amount_shipping:0}})
+ assert.equal((await api('download',{},result.headers['Set-Cookie'],{session_id:id,verify:'1'})).statusCode,403)
+})
+test('PROMO PPS: paid conversion reports actual value; free order has no Purchase',async()=>{
+ for(const value of [1,0]){
+  const b=browser({url:'https://ecomile.pro/ru/pps/?session_id=cs_live_test'}),c=b.ctx
+  c.request=async()=>({event:value?'c'.repeat(64):null,value})
+  vm.runInContext('verified=true',c)
+  await Promise.all([c.analytics(),c.analytics()]);await c.analytics()
+  const p=b.events().filter(x=>x[1]==='Purchase');assert.equal(p.length,value?1:0)
+  if(value){assert.equal(p[0][2].value,value);assert.equal(c.dataLayer.find(x=>x.event==='Purchase').value,value)}
+ }
+ const original={context:F.context,order:F.order,store:F.store}
+ try{
+  F.context=()=>({valid:true,live:true,origin:'https://ecomile.pro'})
+  F.order=async()=>({code:'PPS',event_id:'d'.repeat(64),amount:0})
+  F.store=async()=>{throw Error('free order must not create paid marker')}
+  const r=await handler('access')({httpMethod:'POST',headers:{origin:'https://ecomile.pro','content-type':'application/json'},body:JSON.stringify({id:'cs_live_free',action:'purchase',accept:true})})
+  assert.deepEqual(JSON.parse(r.body),{event:null,value:0})
+ }finally{Object.assign(F,original)}
 })
