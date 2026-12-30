@@ -11,7 +11,7 @@ const allowed=(p,c)=>p&&(!c.live||!p.release||process.env[p.release]==='true')
 function context(e){
  const env=process.env, host=(e.headers.host||'').toLowerCase(), origin='https://'+host
  const live=host==='ecomile.pro'&&(!env.CONTEXT||env.CONTEXT==='production')
- const preview=host==='deploy-preview-8--ecomile-pro.netlify.app'&&(!env.CONTEXT||env.CONTEXT==='deploy-preview')
+ const preview=(host==='deploy-preview-8--ecomile-pro.netlify.app'||host==='deploy-preview-18--ecomile-pro.netlify.app')&&(!env.CONTEXT||env.CONTEXT==='deploy-preview')
  const legacy=host==='dp-001-landing--ecomile-pro.netlify.app'&&env.FACTORY_TEST_ORIGIN===origin
  if(!live&&!preview&&!legacy)return null
  const key=live?env.FACTORY_STRIPE_LIVE_KEY:env.FACTORY_STRIPE_TEST_KEY
@@ -23,7 +23,7 @@ function context(e){
 async function store(c,kind='digital-products'){
  const {connectLambda,getStore}=await import('@netlify/blobs')
  connectLambda(c.e)
- return getStore({name:'ecomile-'+kind+'-'+c.scope})
+ return getStore({name:'ecomile-'+kind+'-'+c.scope,consistency:'strong'})
 }
 async function stripe(c,path,body){
  const r=await fetch('https://api.stripe.com/v1/'+path,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+c.key,...(body?{'Content-Type':'application/x-www-form-urlencoded'}:{})},body,signal:AbortSignal.timeout(9000)})
@@ -58,9 +58,9 @@ async function order(c,id,requireToken=true){
  const amount=s.amount_total
  if(amount>0){
   const pi=await stripe(c,'payment_intents/'+encodeURIComponent(s.payment_intent)+'?expand%5B%5D=latest_charge')
-  if(pi.id!==s.payment_intent||pi.amount_received!==amount||pi.currency!==p.currency||pi.livemode!==c.live||pi.status!=='succeeded'||pi.latest_charge?.amount_refunded!==0||pi.latest_charge?.disputed!==false)return null
+  if(pi.id!==s.payment_intent||pi.amount_received!==amount||pi.currency!==p.currency||pi.livemode!==c.live||pi.status!=='succeeded'||pi.latest_charge?.amount_refunded!==0||pi.latest_charge?.disputed!==false||code==='PPS'&&s.metadata.pps_tracking==='v1'&&pi.metadata?.factory_product!=='PPS')return null
  }
- return {p,id,code,email,amount,lang:s.metadata.lang==='ru'?'ru':'en',event_id:digest('factory-purchase:'+id)}
+ return {p,id,code,email,amount,lang:s.metadata.lang==='ru'?'ru':'en',event_id:digest('factory-purchase:'+id),metadata:s.metadata}
 }
 async function file(db,f,live){
  const raw=await db.get(f.file,{type:'arrayBuffer'})

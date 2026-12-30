@@ -37,17 +37,18 @@ async function sendOnce(store, key, text, send = fetch) {
   }
 }
 
-async function notify(e, kind, id, code='DP-001', amount) {
+async function notify(e, kind, id, code='DP-001', amount, language) {
   if (process.env.FACTORY_TELEGRAM_ENABLED !== 'true' || e.headers.host !== 'ecomile.pro') return 'disabled';
+  if(code==='PPS'&&(kind!=='paid'||!Number.isSafeInteger(amount)||amount<=0))return 'ignored';
   if (!Object.hasOwn(labels,kind)) return 'invalid';
   const order = crypto.createHash('sha256').update(id).digest('hex');
   try {
     const {connectLambda,getStore} = await import('@netlify/blobs');
     connectLambda(e);
-    const store = getStore({name:'ecomile-factory-alerts'});
+    const store = getStore({name:'ecomile-factory-alerts',consistency:'strong'});
     const p=require('./factory').product(code);
     if(!p||!Number.isSafeInteger(amount)||amount<0||amount>p.amount)return 'invalid';
-    const text = ['ECOMILE · '+code+' · '+p.name,amount===0&&kind==='paid'?'Заказ подтверждён (скидка 100%)':labels[kind],(amount/100).toFixed(2)+' '+p.currency.toUpperCase()+' · '+order.slice(0,12)].join('\n');
+    const text = code==='PPS'?['ECOMILE · PPS · '+p.name,labels.paid,'Язык: '+(language==='ru'?'RU':'EN'),(amount/100).toFixed(2)+' '+p.currency.toUpperCase(),'Заказ: '+id].join('\n'):['ECOMILE · '+code+' · '+p.name,amount===0&&kind==='paid'?'Заказ подтверждён (скидка 100%)':labels[kind],(amount/100).toFixed(2)+' '+p.currency.toUpperCase()+' · '+order.slice(0,12)].join('\n');
     return await sendOnce(store,order+'/'+kind,text);
   } catch {
     console.error('[factory] Alert storage unavailable',kind,order.slice(0,12));
