@@ -7,7 +7,19 @@ if(sid)history.replaceState({order:sid,language:initialLang},'','/pps/delivery/'
 if(privatePage){const robot=document.querySelector?.('meta[name=robots]');if(robot)robot.content='noindex,nofollow';document.querySelectorAll?.('link[rel=canonical],link[rel=alternate]').forEach(x=>x.remove())}
 let verified=false,seen=false,timer,orderValue=null,checkoutBusy=false
 const sent=new Set()
-function state(){try{return live&&!privatePage&&localStorage.getItem('pps_meta')!=='no'&&!navigator.globalPrivacyControl}catch{return false}}
+let geoConsentRequired=null
+function storedChoice(){try{const v=localStorage.getItem('pps_meta');return v==='yes'||v==='no'?v:null}catch{return null}}
+function state(){try{if(!live||privatePage||navigator.globalPrivacyControl)return false;const c=storedChoice();if(c)return c==='yes';return geoConsentRequired===false}catch{return false}}
+const EU_UK=new Set('AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE GB UK'.split(' '))
+async function resolveGeo(){
+ if(storedChoice()||geoConsentRequired!==null)return
+ try{
+  const r=await fetch('/.netlify/functions/factory-geo',{cache:'no-store',signal:AbortSignal.timeout(3000)})
+  const x=await r.json()
+  const cc=String(x.country||'').toUpperCase();geoConsentRequired=!cc||EU_UK.has(cc)
+ }catch{geoConsentRequired=true}
+ if(geoConsentRequired&&!storedChoice()&&typeof prefs==='function')prefs()
+}
 window.ecomileFactoryTrackingAllowed=state
 let pixelReady
 function loadPixel(){
@@ -87,6 +99,7 @@ async function loadGA(){
  return gaPromise
 }
 async function analytics(){
+ await resolveGeo()
  if(!state()){clearTimeout(timer);timer=undefined;return}
  attribution()
  const google=loadGA().then(ok=>{if(ok){gaEvent('page_view');gaEvent('view_item')}})
